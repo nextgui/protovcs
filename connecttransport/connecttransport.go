@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"connectrpc.com/connect"
 
@@ -238,7 +239,39 @@ func updateRefError(err error) error {
 	if errors.As(err, &cerr) && cerr.Code() == connect.CodeFailedPrecondition {
 		return fmt.Errorf("%w: %s", protovcs.ErrNotFastForward, cerr.Message())
 	}
+	return protectedRefError(err)
+}
+
+// protectedRefError turns the server's refusal to change a protected branch
+// into [protovcs.ErrProtectedRef].
+//
+// PermissionDenied alone is not enough to tell: a token for another store, or
+// a read token, gets it too. The server's message for this refusal starts with
+// ErrProtectedRef's text, so that is what is matched.
+func protectedRefError(err error) error {
+	var cerr *connect.Error
+	if errors.As(err, &cerr) && cerr.Code() == connect.CodePermissionDenied &&
+		strings.Contains(cerr.Message(), protovcs.ErrProtectedRef.Error()) {
+		return fmt.Errorf("%w: %s", protovcs.ErrProtectedRef, cerr.Message())
+	}
 	return fromConnect(err)
+}
+
+var _ protovcs.RefProtector = (*Transport)(nil)
+
+// ProtectRefs changes which branches the server protects. It needs a token
+// carrying the protected refs claim, and returns [protovcs.ErrProtectedRef]
+// without one.
+func (t *Transport) ProtectRefs(ctx context.Context, protect, unprotect [][]byte) ([][]byte, error) {
+	resp, err := t.client.ProtectRefs(ctx, connect.NewRequest(&pb.ProtectRefsRequest{
+		StoreId:   t.storeID,
+		Protect:   protect,
+		Unprotect: unprotect,
+	}))
+	if err != nil {
+		return nil, protectedRefError(err)
+	}
+	return resp.Msg.GetProtectedRefs(), nil
 }
 
 // UpdateRef moves a branch, or reports that somebody else moved it first.

@@ -98,13 +98,18 @@ func (s *Server) CreateStore(ctx context.Context, req *pb.CreateStoreRequest) (*
 	if req.GetStoreId() == "" {
 		return nil, fmt.Errorf("protovcs: a store needs an id supplied by the caller, so that a retry is not a second store")
 	}
+	protected, err := initialProtectedRefs(req.GetProtectedRefs())
+	if err != nil {
+		return nil, err
+	}
 	return s.storage.CreateStore(ctx, &pb.Store{
-		StoreId:   req.GetStoreId(),
-		Owner:     req.GetOwner(),
-		Quota:     req.GetQuota(),
-		Usage:     &pb.Usage{},
-		CreatedAt: timestamppb.New(s.now()),
-		State:     pb.Store_STATE_ACTIVE,
+		StoreId:       req.GetStoreId(),
+		Owner:         req.GetOwner(),
+		Quota:         req.GetQuota(),
+		Usage:         &pb.Usage{},
+		CreatedAt:     timestamppb.New(s.now()),
+		State:         pb.Store_STATE_ACTIVE,
+		ProtectedRefs: protected,
 	})
 }
 
@@ -823,13 +828,20 @@ func (s *Server) ListRefs(ctx context.Context, storeID string) ([]protovcs.RefSt
 // force. The server can check that from plaintext parents alone, and the
 // accident it prevents is silent: the history in between is orphaned, the
 // chunks only it reached become collectable, and nothing about the write fails.
-func (s *Server) UpdateRef(ctx context.Context, storeID string, name []byte, commit protovcs.CommitID, expected string, force bool) (protovcs.RefState, error) {
+//
+// A branch the store protects is moved, created or deleted only when authority
+// is [AnyRef]; otherwise the call fails with [ErrProtectedRef]. A zero commit
+// deletes the branch.
+func (s *Server) UpdateRef(ctx context.Context, storeID string, name []byte, commit protovcs.CommitID, expected string, force bool, authority RefAuthority) (protovcs.RefState, error) {
 	store, err := s.storage.GetStore(ctx, storeID)
 	if err != nil {
 		return protovcs.RefState{}, err
 	}
 	if store.GetState() != pb.Store_STATE_ACTIVE {
 		return protovcs.RefState{}, fmt.Errorf("%w: %s is being deleted", ErrNoSuchStore, storeID)
+	}
+	if err := checkRefAuthority(store, name, authority); err != nil {
+		return protovcs.RefState{}, err
 	}
 
 	if expected == "" && !commit.IsZero() {

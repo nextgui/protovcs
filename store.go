@@ -159,6 +159,45 @@ func (s *Store) CreateBranch(ctx context.Context, name string, at CommitID) erro
 	return nil
 }
 
+// ProtectBranches asks the server to protect the named branches, so that only
+// a token carrying the protected refs claim can move, create or delete them.
+// See docs/protected-branches.md.
+//
+// The server never sees a branch name. It stores the same keyed hash of the
+// name this client sends when it moves the branch, and compares bytes. A
+// branch need not exist yet to be protected, and protecting one twice is not
+// an error.
+//
+// Returns [ErrProtectedRef] when the token lacks the claim, and an error when
+// the transport cannot change protection at all.
+func (s *Store) ProtectBranches(ctx context.Context, names ...string) error {
+	return s.protectRefs(ctx, names, nil)
+}
+
+// UnprotectBranches undoes [Store.ProtectBranches] for the named branches. A
+// branch that is not protected is ignored. It needs the protected refs claim
+// as well.
+func (s *Store) UnprotectBranches(ctx context.Context, names ...string) error {
+	return s.protectRefs(ctx, nil, names)
+}
+
+func (s *Store) protectRefs(ctx context.Context, protect, unprotect []string) error {
+	p, ok := s.transport.(RefProtector)
+	if !ok {
+		return fmt.Errorf("protovcs: this transport (%T) cannot change protected branches", s.transport)
+	}
+	_, err := p.ProtectRefs(ctx, s.refNames(protect), s.refNames(unprotect))
+	return err
+}
+
+func (s *Store) refNames(names []string) [][]byte {
+	out := make([][]byte, 0, len(names))
+	for _, n := range names {
+		out = append(out, s.sealer.RefName(n))
+	}
+	return out
+}
+
 // Delete removes the branch. The commits it pointed at stay until garbage
 // collection finds nothing else reaches them.
 //

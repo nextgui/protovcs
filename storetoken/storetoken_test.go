@@ -1,10 +1,14 @@
 package storetoken_test
 
 import (
+	"crypto/ed25519"
+	"encoding/base64"
 	"errors"
 	"strings"
 	"testing"
 	"time"
+
+	"google.golang.org/protobuf/proto"
 
 	pb "github.com/nextgui/protovcs/proto/protovcs/v1"
 	"github.com/nextgui/protovcs/storetoken"
@@ -256,5 +260,71 @@ func TestTwoTokensDiffer(t *testing.T) {
 	}
 	if first == second {
 		t.Fatal("two tokens issued in the same second are identical")
+	}
+}
+
+func TestProtectedRefsClaimRoundTrips(t *testing.T) {
+	issuer, verifier := newPair(t)
+
+	for _, c := range []struct {
+		name string
+		opts []storetoken.IssueOption
+		want pb.ProtectedRefs
+		may  bool
+	}{
+		{"without the option", nil, pb.ProtectedRefs_PROTECTED_REFS_DENIED, false},
+		{"with the option", []storetoken.IssueOption{storetoken.WithProtectedRefs()}, pb.ProtectedRefs_PROTECTED_REFS_ALLOWED, true},
+	} {
+		token, err := issuer.Issue("store-1", pb.Access_ACCESS_WRITE, time.Hour, c.opts...)
+		if err != nil {
+			t.Fatalf("%s: Issue: %v", c.name, err)
+		}
+		claims, err := verifier.Verify(token)
+		if err != nil {
+			t.Fatalf("%s: Verify: %v", c.name, err)
+		}
+		if claims.ProtectedRefs != c.want || claims.MayChangeProtectedRefs() != c.may {
+			t.Errorf("%s: claims carry %v, MayChangeProtectedRefs %v; want %v, %v",
+				c.name, claims.ProtectedRefs, claims.MayChangeProtectedRefs(), c.want, c.may)
+		}
+	}
+}
+
+// The claim does nothing without write, so a token asking for both is a
+// mistake in the issuer and is refused rather than minted.
+func TestProtectedRefsNeedWrite(t *testing.T) {
+	issuer, _ := newPair(t)
+	if _, err := issuer.Issue("store-1", pb.Access_ACCESS_READ, time.Hour, storetoken.WithProtectedRefs()); err == nil {
+		t.Fatal("a read token with the protected refs claim was minted")
+	}
+}
+
+// A token minted before the claim existed has no field 6. It must verify, and
+// it must not be read as allowing protected refs.
+func TestATokenWithoutTheClaimFieldIsDenied(t *testing.T) {
+	seed := make([]byte, storetoken.SeedLen)
+	for i := range seed {
+		seed[i] = byte(i + 3)
+	}
+	_, verifier := newPair(t)
+
+	body, err := proto.Marshal(&pb.StoreToken{
+		StoreId:       "store-1",
+		Access:        pb.Access_ACCESS_WRITE,
+		NotBeforeUnix: time.Now().Add(-time.Minute).Unix(),
+		ExpiresUnix:   time.Now().Add(time.Hour).Unix(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sig := ed25519.Sign(ed25519.NewKeyFromSeed(seed), body)
+	token := base64.RawURLEncoding.EncodeToString(body) + "." + base64.RawURLEncoding.EncodeToString(sig)
+
+	claims, err := verifier.Verify(token)
+	if err != nil {
+		t.Fatalf("Verify: %v", err)
+	}
+	if claims.ProtectedRefs != pb.ProtectedRefs_PROTECTED_REFS_UNSPECIFIED || claims.MayChangeProtectedRefs() {
+		t.Fatalf("an old token reads as %v, MayChangeProtectedRefs %v", claims.ProtectedRefs, claims.MayChangeProtectedRefs())
 	}
 }

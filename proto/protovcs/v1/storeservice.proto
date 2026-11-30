@@ -41,6 +41,13 @@ service StoreService {
   // duplicated or interrupted with no coordination.
   rpc UpdateRef(UpdateRefRequest) returns (UpdateRefResponse);
 
+  // ProtectRefs adds names to the store's protected branches, or removes them,
+  // and returns the list that results.
+  //
+  // Needs write access and a token carrying PROTECTED_REFS_ALLOWED, the same
+  // claim UpdateRef needs to change a protected branch.
+  rpc ProtectRefs(ProtectRefsRequest) returns (ProtectRefsResponse);
+
   // GetCommits walks back from a commit, at most depth records.
   //
   // Depth 1 is what a shallow clone uses: a commit names a complete copy of the
@@ -173,6 +180,25 @@ message UpdateRefResponse {
   // What the ref holds now, whether or not this call changed it. A writer that
   // lost uses this to rebuild without a second round trip.
   Ref current = 2;
+}
+
+// ProtectRefsRequest changes which branches are protected.
+message ProtectRefsRequest {
+  // Which store to change.
+  string store_id = 1;
+
+  // Ref names to add. A name already protected is left as it is.
+  repeated bytes protect = 2;
+
+  // Ref names to remove. A name not protected is ignored. Applied after
+  // protect, so a name in both ends up unprotected.
+  repeated bytes unprotect = 3;
+}
+
+// ProtectRefsResponse is the protected list after the change.
+message ProtectRefsResponse {
+  // Every protected ref name, in byte order.
+  repeated bytes protected_refs = 1;
 }
 
 // GetCommitsRequest walks history backwards from one commit.

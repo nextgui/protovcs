@@ -122,8 +122,23 @@ func (i *Issuer) PublicKey() []byte {
 	return append([]byte(nil), i.key.Public().(ed25519.PublicKey)...)
 }
 
+// IssueOption changes what [Issuer.Issue] puts in a token.
+type IssueOption func(*pb.StoreToken)
+
+// WithProtectedRefs lets the token change the store's protected branches and
+// its list of them. See docs/protected-branches.md.
+//
+// For a person's own session. An agent, a command-line tool or a connected app
+// that should only propose changes gets a write token without it. Issue refuses
+// it on a token below [pb.Access_ACCESS_WRITE], where it would do nothing.
+func WithProtectedRefs() IssueOption {
+	return func(t *pb.StoreToken) { t.ProtectedRefs = pb.ProtectedRefs_PROTECTED_REFS_ALLOWED }
+}
+
 // Issue returns a token allowing access to one store for a bounded time.
-func (i *Issuer) Issue(storeID string, access pb.Access, lifetime time.Duration) (string, error) {
+//
+// Without [WithProtectedRefs] the token carries PROTECTED_REFS_DENIED.
+func (i *Issuer) Issue(storeID string, access pb.Access, lifetime time.Duration, opts ...IssueOption) (string, error) {
 	if storeID == "" {
 		return "", fmt.Errorf("storetoken: a token needs a store id")
 	}
@@ -148,6 +163,13 @@ func (i *Issuer) Issue(storeID string, access pb.Access, lifetime time.Duration)
 		NotBeforeUnix: now.Add(-time.Minute).Unix(),
 		ExpiresUnix:   now.Add(lifetime).Unix(),
 		Nonce:         nonce,
+		ProtectedRefs: pb.ProtectedRefs_PROTECTED_REFS_DENIED,
+	}
+	for _, opt := range opts {
+		opt(claim)
+	}
+	if claim.GetProtectedRefs() == pb.ProtectedRefs_PROTECTED_REFS_ALLOWED && access < pb.Access_ACCESS_WRITE {
+		return "", fmt.Errorf("storetoken: protected refs need write access; this token is %v", access)
 	}
 
 	// Deterministic marshalling is not enough here: a verifier reads the bytes
@@ -184,6 +206,12 @@ func (v *Verifier) SetClock(now func() time.Time) { v.now = now }
 type Claims struct {
 	StoreID string
 	Access  pb.Access
+
+	// ProtectedRefs is whether the bearer may change the store's protected
+	// branches. A token minted before the field existed carries
+	// PROTECTED_REFS_UNSPECIFIED, which [Claims.MayChangeProtectedRefs] treats
+	// as denied.
+	ProtectedRefs pb.ProtectedRefs
 
 	NotBefore time.Time
 	Expires   time.Time
@@ -236,11 +264,19 @@ func (v *Verifier) Verify(token string) (Claims, error) {
 	}
 
 	return Claims{
-		StoreID:   claim.GetStoreId(),
-		Access:    claim.GetAccess(),
-		NotBefore: notBefore,
-		Expires:   expires,
+		StoreID:       claim.GetStoreId(),
+		Access:        claim.GetAccess(),
+		ProtectedRefs: claim.GetProtectedRefs(),
+		NotBefore:     notBefore,
+		Expires:       expires,
 	}, nil
+}
+
+// MayChangeProtectedRefs reports whether these claims allow changing a
+// protected branch or the list of them. Only PROTECTED_REFS_ALLOWED does, and
+// only with write access or above.
+func (c Claims) MayChangeProtectedRefs() bool {
+	return c.ProtectedRefs == pb.ProtectedRefs_PROTECTED_REFS_ALLOWED && c.Access >= pb.Access_ACCESS_WRITE
 }
 
 // Allows reports whether these claims cover a request against storeID needing

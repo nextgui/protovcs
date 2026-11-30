@@ -164,6 +164,15 @@ var (
 	// become collectable. Nothing about the write fails.
 	ErrNotFastForward = errors.New("protovcs: that commit does not descend from the branch head")
 
+	// ErrProtectedRef is returned when the store protects a branch and the
+	// caller's token does not carry the protected refs claim. It is returned
+	// for a move, a create or a delete of that branch, and for any change to
+	// the store's list of protected branches.
+	//
+	// Retrying does not help. The caller needs a token minted with the claim,
+	// which an issuer gives to a person's own session.
+	ErrProtectedRef = errors.New("protovcs: that branch is protected")
+
 	// ErrTampered is returned when a chunk does not open under the name it was
 	// asked for. It is never returned for a chunk that is merely damaged in
 	// transit, which the transport reports separately.

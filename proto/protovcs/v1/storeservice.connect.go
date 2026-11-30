@@ -38,6 +38,9 @@ const (
 	StoreServiceWatchRefsProcedure = "/nextgui.protovcs.v1.StoreService/WatchRefs"
 	// StoreServiceUpdateRefProcedure is the fully-qualified name of the StoreService's UpdateRef RPC.
 	StoreServiceUpdateRefProcedure = "/nextgui.protovcs.v1.StoreService/UpdateRef"
+	// StoreServiceProtectRefsProcedure is the fully-qualified name of the StoreService's ProtectRefs
+	// RPC.
+	StoreServiceProtectRefsProcedure = "/nextgui.protovcs.v1.StoreService/ProtectRefs"
 	// StoreServiceGetCommitsProcedure is the fully-qualified name of the StoreService's GetCommits RPC.
 	StoreServiceGetCommitsProcedure = "/nextgui.protovcs.v1.StoreService/GetCommits"
 	// StoreServicePutCommitProcedure is the fully-qualified name of the StoreService's PutCommit RPC.
@@ -62,6 +65,7 @@ type StoreServiceClient interface {
 	ListRefs(context.Context, *connect.Request[ListRefsRequest]) (*connect.Response[ListRefsResponse], error)
 	WatchRefs(context.Context, *connect.Request[WatchRefsRequest]) (*connect.ServerStreamForClient[WatchRefsResponse], error)
 	UpdateRef(context.Context, *connect.Request[UpdateRefRequest]) (*connect.Response[UpdateRefResponse], error)
+	ProtectRefs(context.Context, *connect.Request[ProtectRefsRequest]) (*connect.Response[ProtectRefsResponse], error)
 	GetCommits(context.Context, *connect.Request[GetCommitsRequest]) (*connect.Response[GetCommitsResponse], error)
 	PutCommit(context.Context, *connect.Request[PutCommitRequest]) (*connect.Response[PutCommitResponse], error)
 	MissingBetween(context.Context, *connect.Request[MissingBetweenRequest]) (*connect.Response[MissingBetweenResponse], error)
@@ -99,6 +103,12 @@ func NewStoreServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+StoreServiceUpdateRefProcedure,
 			connect.WithSchema(storeServiceMethods.ByName("UpdateRef")),
+			connect.WithClientOptions(opts...),
+		),
+		protectRefs: connect.NewClient[ProtectRefsRequest, ProtectRefsResponse](
+			httpClient,
+			baseURL+StoreServiceProtectRefsProcedure,
+			connect.WithSchema(storeServiceMethods.ByName("ProtectRefs")),
 			connect.WithClientOptions(opts...),
 		),
 		getCommits: connect.NewClient[GetCommitsRequest, GetCommitsResponse](
@@ -157,6 +167,7 @@ type storeServiceClient struct {
 	listRefs       *connect.Client[ListRefsRequest, ListRefsResponse]
 	watchRefs      *connect.Client[WatchRefsRequest, WatchRefsResponse]
 	updateRef      *connect.Client[UpdateRefRequest, UpdateRefResponse]
+	protectRefs    *connect.Client[ProtectRefsRequest, ProtectRefsResponse]
 	getCommits     *connect.Client[GetCommitsRequest, GetCommitsResponse]
 	putCommit      *connect.Client[PutCommitRequest, PutCommitResponse]
 	missingBetween *connect.Client[MissingBetweenRequest, MissingBetweenResponse]
@@ -180,6 +191,11 @@ func (c *storeServiceClient) WatchRefs(ctx context.Context, req *connect.Request
 // UpdateRef calls nextgui.protovcs.v1.StoreService.UpdateRef.
 func (c *storeServiceClient) UpdateRef(ctx context.Context, req *connect.Request[UpdateRefRequest]) (*connect.Response[UpdateRefResponse], error) {
 	return c.updateRef.CallUnary(ctx, req)
+}
+
+// ProtectRefs calls nextgui.protovcs.v1.StoreService.ProtectRefs.
+func (c *storeServiceClient) ProtectRefs(ctx context.Context, req *connect.Request[ProtectRefsRequest]) (*connect.Response[ProtectRefsResponse], error) {
+	return c.protectRefs.CallUnary(ctx, req)
 }
 
 // GetCommits calls nextgui.protovcs.v1.StoreService.GetCommits.
@@ -227,6 +243,7 @@ type StoreServiceHandler interface {
 	ListRefs(context.Context, *connect.Request[ListRefsRequest]) (*connect.Response[ListRefsResponse], error)
 	WatchRefs(context.Context, *connect.Request[WatchRefsRequest], *connect.ServerStream[WatchRefsResponse]) error
 	UpdateRef(context.Context, *connect.Request[UpdateRefRequest]) (*connect.Response[UpdateRefResponse], error)
+	ProtectRefs(context.Context, *connect.Request[ProtectRefsRequest]) (*connect.Response[ProtectRefsResponse], error)
 	GetCommits(context.Context, *connect.Request[GetCommitsRequest]) (*connect.Response[GetCommitsResponse], error)
 	PutCommit(context.Context, *connect.Request[PutCommitRequest]) (*connect.Response[PutCommitResponse], error)
 	MissingBetween(context.Context, *connect.Request[MissingBetweenRequest]) (*connect.Response[MissingBetweenResponse], error)
@@ -260,6 +277,12 @@ func NewStoreServiceHandler(svc StoreServiceHandler, opts ...connect.HandlerOpti
 		StoreServiceUpdateRefProcedure,
 		svc.UpdateRef,
 		connect.WithSchema(storeServiceMethods.ByName("UpdateRef")),
+		connect.WithHandlerOptions(opts...),
+	)
+	storeServiceProtectRefsHandler := connect.NewUnaryHandler(
+		StoreServiceProtectRefsProcedure,
+		svc.ProtectRefs,
+		connect.WithSchema(storeServiceMethods.ByName("ProtectRefs")),
 		connect.WithHandlerOptions(opts...),
 	)
 	storeServiceGetCommitsHandler := connect.NewUnaryHandler(
@@ -318,6 +341,8 @@ func NewStoreServiceHandler(svc StoreServiceHandler, opts ...connect.HandlerOpti
 			storeServiceWatchRefsHandler.ServeHTTP(w, r)
 		case StoreServiceUpdateRefProcedure:
 			storeServiceUpdateRefHandler.ServeHTTP(w, r)
+		case StoreServiceProtectRefsProcedure:
+			storeServiceProtectRefsHandler.ServeHTTP(w, r)
 		case StoreServiceGetCommitsProcedure:
 			storeServiceGetCommitsHandler.ServeHTTP(w, r)
 		case StoreServicePutCommitProcedure:
@@ -353,6 +378,10 @@ func (UnimplementedStoreServiceHandler) WatchRefs(context.Context, *connect.Requ
 
 func (UnimplementedStoreServiceHandler) UpdateRef(context.Context, *connect.Request[UpdateRefRequest]) (*connect.Response[UpdateRefResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("nextgui.protovcs.v1.StoreService.UpdateRef is not implemented"))
+}
+
+func (UnimplementedStoreServiceHandler) ProtectRefs(context.Context, *connect.Request[ProtectRefsRequest]) (*connect.Response[ProtectRefsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("nextgui.protovcs.v1.StoreService.ProtectRefs is not implemented"))
 }
 
 func (UnimplementedStoreServiceHandler) GetCommits(context.Context, *connect.Request[GetCommitsRequest]) (*connect.Response[GetCommitsResponse], error) {

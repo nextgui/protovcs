@@ -436,6 +436,48 @@ impl Store {
         &self.inner.sealer
     }
 
+    /// Asks the server to protect the named branches, so that only a token
+    /// carrying the protected refs claim can move, create or delete them.
+    ///
+    /// The server stores the keyed hash of each name, the same bytes this
+    /// client sends when it moves the branch, and never sees a name. A branch
+    /// need not exist yet, and protecting one twice is not an error.
+    ///
+    /// # Errors
+    ///
+    /// [`ErrorKind::ProtectedRef`] when the token lacks the claim, and
+    /// [`ErrorKind::NoRefProtection`] when the transport cannot do this.
+    pub async fn protect_branches(&self, names: &[&str]) -> Result<()> {
+        let refs = self.ref_names(names);
+        self.inner
+            .transport
+            .protect_refs(&refs, &[])
+            .await
+            .map(|_| ())
+    }
+
+    /// Undoes [`Store::protect_branches`]. A branch that is not protected is
+    /// ignored.
+    ///
+    /// # Errors
+    ///
+    /// As [`Store::protect_branches`].
+    pub async fn unprotect_branches(&self, names: &[&str]) -> Result<()> {
+        let refs = self.ref_names(names);
+        self.inner
+            .transport
+            .protect_refs(&[], &refs)
+            .await
+            .map(|_| ())
+    }
+
+    fn ref_names(&self, names: &[&str]) -> Vec<Vec<u8>> {
+        names
+            .iter()
+            .map(|n| self.inner.sealer.ref_name(n))
+            .collect()
+    }
+
     /// A handle on one branch. It does not check that the branch exists.
     pub fn branch(&self, name: &str) -> Branch {
         Branch {

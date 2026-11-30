@@ -62,8 +62,13 @@ type open struct{}
 // Authenticate returns admin claims naming no store, which [Allow] reads as
 // "whichever store was asked for". A minted token always names a store, so
 // these claims exist only where a process was told to serve every request.
+// They carry the protected refs claim too, since such a process serves
+// everything.
 func (open) Authenticate(http.Header) (storetoken.Claims, error) {
-	return storetoken.Claims{Access: pb.Access_ACCESS_ADMIN}, nil
+	return storetoken.Claims{
+		Access:        pb.Access_ACCESS_ADMIN,
+		ProtectedRefs: pb.ProtectedRefs_PROTECTED_REFS_ALLOWED,
+	}, nil
 }
 
 // Allow reports whether claims cover a request against storeID needing at

@@ -20,5 +20,6 @@ go_test(
     deps = [
         ":storetoken",
         "//proto/protovcs/v1",
+        "@org_golang_google_protobuf//proto",
     ],
 )

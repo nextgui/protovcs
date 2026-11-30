@@ -57,7 +57,7 @@ func watchCommit(t *testing.T, s *server.Server, storeID string, nonce byte, par
 func moveRef(t *testing.T, s *server.Server, storeID, branch string, to protovcs.CommitID, expected string) protovcs.RefState {
 	t.Helper()
 
-	state, err := s.UpdateRef(context.Background(), storeID, []byte(branch), to, expected, false)
+	state, err := s.UpdateRef(context.Background(), storeID, []byte(branch), to, expected, false, server.AnyRef)
 	if err != nil {
 		t.Fatalf("UpdateRef(%s): %v", branch, err)
 	}
@@ -660,7 +660,7 @@ func TestABranchBeingDeletedIsAMove(t *testing.T) {
 	w.next(t, "the state at subscription")
 
 	if _, err := s.UpdateRef(context.Background(), storeID, []byte("main"),
-		protovcs.CommitID{}, state.CASToken, false); err != nil {
+		protovcs.CommitID{}, state.CASToken, false, server.AnyRef); err != nil {
 		t.Fatalf("deleting the branch: %v", err)
 	}
 

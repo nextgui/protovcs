@@ -73,7 +73,7 @@ func TestDeletingABranchIsCompareAndSwap(t *testing.T) {
 	main := []byte("main")
 	c1 := casCommit(t, srv, 1)
 	c2 := casCommit(t, srv, 2, c1)
-	ref, err := srv.UpdateRef(ctx, storeID, main, c1, "", false)
+	ref, err := srv.UpdateRef(ctx, storeID, main, c1, "", false, server.AnyRef)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +84,7 @@ func TestDeletingABranchIsCompareAndSwap(t *testing.T) {
 			t.Errorf("concurrent move: %v", err)
 		}
 	}
-	_, err = srv.UpdateRef(ctx, storeID, main, protovcs.CommitID{}, ref.CASToken, false)
+	_, err = srv.UpdateRef(ctx, storeID, main, protovcs.CommitID{}, ref.CASToken, false, server.AnyRef)
 	refs, _ := srv.ListRefs(ctx, storeID)
 	if err == nil && len(refs) == 0 {
 		t.Errorf("a delete with a stale token succeeded and removed the branch another writer had just moved to %s", c2)
@@ -99,18 +99,18 @@ func TestATokenForADeletedBranchDoesNotMatchANewOne(t *testing.T) {
 	c2 := casCommit(t, srv, 2)
 	c3 := casCommit(t, srv, 3, c1)
 
-	old, err := srv.UpdateRef(ctx, storeID, main, c1, "", false)
+	old, err := srv.UpdateRef(ctx, storeID, main, c1, "", false, server.AnyRef)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := srv.UpdateRef(ctx, storeID, main, protovcs.CommitID{}, old.CASToken, false); err != nil {
+	if _, err := srv.UpdateRef(ctx, storeID, main, protovcs.CommitID{}, old.CASToken, false, server.AnyRef); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := srv.UpdateRef(ctx, storeID, main, c2, "", false); err != nil {
+	if _, err := srv.UpdateRef(ctx, storeID, main, c2, "", false, server.AnyRef); err != nil {
 		t.Fatal(err)
 	}
 	// A writer still holding the first branch's token.
-	if _, err := srv.UpdateRef(ctx, storeID, main, c3, old.CASToken, true); !errors.Is(err, protovcs.ErrRaceLost) {
+	if _, err := srv.UpdateRef(ctx, storeID, main, c3, old.CASToken, true, server.AnyRef); !errors.Is(err, protovcs.ErrRaceLost) {
 		t.Errorf("a token from the deleted branch moved the new one: err=%v", err)
 	}
 }

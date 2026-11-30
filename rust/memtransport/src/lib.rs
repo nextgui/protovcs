@@ -7,11 +7,13 @@
 //! in process, so a test exercises the same [`ConnectTransport`] a browser
 //! does. It is the Rust counterpart of `memtransport`.
 //!
-//! It does not enforce quotas.
+//! It does not enforce quotas. It does enforce protected branches, for a
+//! caller standing in for a token with or without the protected refs claim:
+//! see [`MemServer::set_protected_refs_claim`].
 
 #![deny(missing_docs)]
 
-use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Mutex};
 
 use connectrpc::client::{ClientConfig, ServiceTransport};
@@ -25,9 +27,9 @@ use protovcs::proto::{
     BeginWriteRequest, BeginWriteResponse, Commit, GetChunksRequest, GetChunksResponse,
     GetCommitsRequest, GetCommitsResponse, HasChunksRequest, HasChunksResponse, ListRefsRequest,
     ListRefsResponse, MissingBetweenRequest, MissingBetweenResponse, PackHintRequest,
-    PackHintResponse, PutChunksRequest, PutChunksResponse, PutCommitRequest, PutCommitResponse,
-    Ref, StoreService, StoreServiceExt as _, UpdateRefRequest, UpdateRefResponse, WatchRefsRequest,
-    WatchRefsResponse,
+    PackHintResponse, ProtectRefsRequest, ProtectRefsResponse, PutChunksRequest, PutChunksResponse,
+    PutCommitRequest, PutCommitResponse, Ref, StoreService, StoreServiceExt as _, UpdateRefRequest,
+    UpdateRefResponse, WatchRefsRequest, WatchRefsResponse,
 };
 use protovcs::{ChunkId, CommitId, ConnectTransport, SealedChunk, Transport, commit_name};
 
@@ -46,7 +48,13 @@ struct State {
     uploaded: usize,
     calls: usize,
     last_hint: Option<(Vec<u8>, Vec<Vec<u8>>)>,
+    protected: BTreeSet<Vec<u8>>,
+    // Inverted so that the default, a caller with the claim, is the old
+    // behaviour.
+    without_claim: bool,
 }
+
+const PROTECTED: &str = "protovcs: that branch is protected";
 
 impl State {
     fn take(&mut self) -> Result<(), ConnectError> {
@@ -104,6 +112,19 @@ impl MemServer {
 
     fn lock(&self) -> std::sync::MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Whether callers are treated as holding the protected refs claim. They
+    /// are until this is called with `false`, after which a change to a
+    /// protected branch, or to the list, is refused as the real server
+    /// refuses a token without the claim.
+    pub fn set_protected_refs_claim(&self, claim: bool) {
+        self.lock().without_claim = !claim;
+    }
+
+    /// The ref names the store protects, in byte order.
+    pub fn protected_refs(&self) -> Vec<Vec<u8>> {
+        self.lock().protected.iter().cloned().collect()
     }
 
     /// A router serving this store.
@@ -275,6 +296,9 @@ impl StoreService for MemServer {
                 ..Default::default()
             }))
         };
+        if st.without_claim && st.protected.contains(&req.name) {
+            return Err(ConnectError::permission_denied(PROTECTED));
+        }
         let cur = st.refs.get(&req.name).cloned();
         match (&cur, req.expected_cas_token.as_str()) {
             (None, t) if !t.is_empty() => return refused(None),
@@ -316,6 +340,27 @@ impl StoreService for MemServer {
         Ok(Response::from(UpdateRefResponse {
             updated: true,
             current: next.into(),
+            ..Default::default()
+        }))
+    }
+
+    async fn protect_refs(
+        &self,
+        _ctx: RequestContext,
+        request: ServiceRequest<'_, ProtectRefsRequest>,
+    ) -> ServiceResult<ProtectRefsResponse> {
+        let req = request.to_owned_message();
+        let mut st = self.lock();
+        st.take()?;
+        if st.without_claim {
+            return Err(ConnectError::permission_denied(PROTECTED));
+        }
+        st.protected.extend(req.protect);
+        for name in &req.unprotect {
+            st.protected.remove(name);
+        }
+        Ok(Response::from(ProtectRefsResponse {
+            protected_refs: st.protected.iter().cloned().collect(),
             ..Default::default()
         }))
     }

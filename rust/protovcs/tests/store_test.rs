@@ -868,3 +868,38 @@ async fn rewrite_backs_off_on_lost_race() {
     assert!(res.branches_moved() >= 1);
     assert_eq!(slept.load(std::sync::atomic::Ordering::SeqCst), 1);
 }
+
+#[tokio::test]
+async fn a_caller_without_the_claim_writes_a_proposal_and_not_main() {
+    let server = MemServer::new();
+    let owner = store(&server);
+    owner
+        .branch("main")
+        .write(&meta("first"), &store_message(3))
+        .await
+        .unwrap();
+    owner.protect_branches(&["main"]).await.unwrap();
+
+    server.set_protected_refs_claim(false);
+    let agent = store(&server);
+    agent
+        .branch("proposals/1")
+        .write(&meta("proposal"), &store_message(4))
+        .await
+        .unwrap();
+    let err = agent
+        .branch("main")
+        .write(&meta("sneaky"), &store_message(5))
+        .await
+        .unwrap_err();
+    assert!(err.is(ErrorKind::ProtectedRef), "{err}");
+    let err = agent.unprotect_branches(&["main"]).await.unwrap_err();
+    assert!(err.is(ErrorKind::ProtectedRef), "{err}");
+
+    server.set_protected_refs_claim(true);
+    owner
+        .branch("main")
+        .write(&meta("second"), &store_message(6))
+        .await
+        .unwrap();
+}

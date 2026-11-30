@@ -54,6 +54,30 @@ message StoreToken {
   // but it makes a token identifiable in a log without the log holding the
   // signature.
   bytes nonce = 5;
+
+  // Whether the bearer may change a protected branch, or the store's list of
+  // protected branches. Only meaningful with ACCESS_WRITE or above.
+  ProtectedRefs protected_refs = 6;
+}
+
+// ProtectedRefs is whether a bearer may change a store's protected branches.
+//
+// A store lists the ref names it protects in Store.protected_refs. A write
+// token moves, creates and deletes every other branch. Changing a protected
+// one, or the list, also needs PROTECTED_REFS_ALLOWED. See
+// docs/protected-branches.md.
+enum ProtectedRefs {
+  // Treated as PROTECTED_REFS_DENIED. Every token minted before this field
+  // existed carries it.
+  PROTECTED_REFS_UNSPECIFIED = 0;
+
+  // The bearer cannot change a protected branch or the list.
+  PROTECTED_REFS_DENIED = 1;
+
+  // The bearer can change protected branches and the list, given write
+  // access. Meant for a person's own session, not for an agent or a connected
+  // app.
+  PROTECTED_REFS_ALLOWED = 2;
 }
 
 // Access is what a bearer may do to a store.

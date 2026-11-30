@@ -168,6 +168,10 @@ func NewStoreHandler(store *Store, auth Authenticator) *StoreHandler {
 // Reading refs and moving them are both in StoreService, and one of them
 // destroys work, so levels are per method. PackHint needs write because a hint
 // makes the server copy bytes, which costs the store something.
+//
+// UpdateRef and ProtectRefs also check the protected refs claim, inside the
+// server, because only the server holds the store's protected list. The level
+// here is what they need before that check.
 var StoreAccess = map[string]pb.Access{
 	"ListRefs":       pb.Access_ACCESS_READ,
 	"WatchRefs":      pb.Access_ACCESS_READ,
@@ -176,6 +180,7 @@ var StoreAccess = map[string]pb.Access{
 	"HasChunks":      pb.Access_ACCESS_READ,
 	"GetChunks":      pb.Access_ACCESS_READ,
 	"UpdateRef":      pb.Access_ACCESS_WRITE,
+	"ProtectRefs":    pb.Access_ACCESS_WRITE,
 	"PutCommit":      pb.Access_ACCESS_WRITE,
 	"BeginWrite":     pb.Access_ACCESS_WRITE,
 	"PutChunks":      pb.Access_ACCESS_WRITE,
@@ -228,8 +233,26 @@ func (h *StoreHandler) WatchRefs(ctx context.Context, req *connect.Request[pb.Wa
 	return h.store.WatchRefs(ctx, req.Msg, c.Expires, stream.Send)
 }
 
+// withClaims is [unary] for a method that also needs the caller's claims.
+func withClaims[Req, Resp any](h *StoreHandler, ctx context.Context, req *connect.Request[Req], storeID string,
+	call func(context.Context, *Req, storetoken.Claims) (*Resp, error)) (*connect.Response[Resp], error) {
+	c, err := allow(h.auth, req.Header(), req.Spec().Procedure, storeID, StoreAccess)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := call(ctx, req.Msg, c)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(resp), nil
+}
+
 func (h *StoreHandler) UpdateRef(ctx context.Context, req *connect.Request[pb.UpdateRefRequest]) (*connect.Response[pb.UpdateRefResponse], error) {
-	return unary(h, ctx, req, req.Msg.GetStoreId(), h.store.UpdateRef)
+	return withClaims(h, ctx, req, req.Msg.GetStoreId(), h.store.UpdateRef)
+}
+
+func (h *StoreHandler) ProtectRefs(ctx context.Context, req *connect.Request[pb.ProtectRefsRequest]) (*connect.Response[pb.ProtectRefsResponse], error) {
+	return withClaims(h, ctx, req, req.Msg.GetStoreId(), h.store.ProtectRefs)
 }
 
 func (h *StoreHandler) GetCommits(ctx context.Context, req *connect.Request[pb.GetCommitsRequest]) (*connect.Response[pb.GetCommitsResponse], error) {

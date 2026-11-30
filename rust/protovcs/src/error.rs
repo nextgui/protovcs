@@ -35,6 +35,11 @@ pub enum ErrorKind {
     WentBackwards,
     /// An operation needs a key and the store has none.
     NoKey,
+    /// The store protects the branch, and the token lacks the protected refs
+    /// claim. Also returned for a change to the list of protected branches.
+    ProtectedRef,
+    /// The transport cannot change which branches are protected.
+    NoRefProtection,
     /// The server ended a call because the store token it was made with
     /// expired. The caller gets a new token and tries again.
     TokenExpired,
@@ -67,6 +72,8 @@ impl ErrorKind {
                 "protovcs: the server offered an older version than one already seen"
             }
             Self::NoKey => "protovcs: this store was opened without a key",
+            Self::ProtectedRef => "protovcs: that branch is protected",
+            Self::NoRefProtection => "protovcs: this transport cannot change protected branches",
             Self::TokenExpired => "protovcs: the store token expired",
             Self::Transport | Self::Invalid => return None,
         })

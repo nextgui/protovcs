@@ -56,6 +56,10 @@ func asConnect(err error) error {
 		return connect.NewError(connect.CodeNotFound, err)
 	case errors.Is(err, server.ErrHintTooLarge):
 		return connect.NewError(connect.CodeInvalidArgument, err)
+	case errors.Is(err, server.ErrProtectedRef):
+		return connect.NewError(connect.CodePermissionDenied, err)
+	case errors.Is(err, server.ErrBadProtectedRef):
+		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, server.ErrQuotaExceeded):
 		return connect.NewError(connect.CodeResourceExhausted, err)
 	case errors.Is(err, server.ErrNoReservation):
@@ -161,8 +165,22 @@ func (s *Store) untilExpiry(ctx context.Context, expires time.Time) (context.Con
 	return context.WithTimeoutCause(ctx, expires.Sub(s.now()), errTokenExpired)
 }
 
+// RefAuthorityOf is what verified claims allow over the store's protected
+// branches: [server.AnyRef] for a token carrying PROTECTED_REFS_ALLOWED with
+// write access, and [server.UnprotectedRefsOnly] for every other.
+func RefAuthorityOf(c storetoken.Claims) server.RefAuthority {
+	if c.MayChangeProtectedRefs() {
+		return server.AnyRef
+	}
+	return server.UnprotectedRefsOnly
+}
+
 // UpdateRef moves a branch, or reports that somebody else moved it first.
-func (s *Store) UpdateRef(ctx context.Context, req *pb.UpdateRefRequest) (*pb.UpdateRefResponse, error) {
+//
+// claims are the caller's verified claims. They decide whether a protected
+// branch may change, through [RefAuthorityOf]; the store and access level are
+// assumed already checked.
+func (s *Store) UpdateRef(ctx context.Context, req *pb.UpdateRefRequest, claims storetoken.Claims) (*pb.UpdateRefResponse, error) {
 	var commit protovcs.CommitID
 	if !req.GetDelete() {
 		var err error
@@ -172,7 +190,7 @@ func (s *Store) UpdateRef(ctx context.Context, req *pb.UpdateRefRequest) (*pb.Up
 	}
 
 	state, err := s.server.UpdateRef(ctx, req.GetStoreId(), req.GetName(),
-		commit, req.GetExpectedCasToken(), req.GetForce())
+		commit, req.GetExpectedCasToken(), req.GetForce(), RefAuthorityOf(claims))
 
 	// Losing a race is not an error on the wire. It is the answer to a question
 	// the caller asked, and the caller's next move is to rebuild and try again,
@@ -190,6 +208,18 @@ func (s *Store) UpdateRef(ctx context.Context, req *pb.UpdateRefRequest) (*pb.Up
 		Updated: true,
 		Current: &pb.Ref{Name: state.Name, Commit: state.Commit.Bytes(), CasToken: state.CASToken},
 	}, nil
+}
+
+// ProtectRefs changes which branches the store protects.
+//
+// claims are the caller's verified claims, as for [Store.UpdateRef]. Without
+// the protected refs claim the call fails with PermissionDenied.
+func (s *Store) ProtectRefs(ctx context.Context, req *pb.ProtectRefsRequest, claims storetoken.Claims) (*pb.ProtectRefsResponse, error) {
+	names, err := s.server.ProtectRefs(ctx, req.GetStoreId(), RefAuthorityOf(claims), req.GetProtect(), req.GetUnprotect())
+	if err != nil {
+		return nil, asConnect(err)
+	}
+	return &pb.ProtectRefsResponse{ProtectedRefs: names}, nil
 }
 
 // GetCommits walks back from a commit.

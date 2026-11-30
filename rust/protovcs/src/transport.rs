@@ -114,6 +114,20 @@ pub trait Transport: MaybeSend + MaybeSync {
     fn pack_hint<'a>(&'a self, commit: CommitId, ids: &'a [ChunkId])
     -> BoxFuture<'a, Result<bool>>;
 
+    /// Adds `protect` to the store's protected ref names, then removes
+    /// `unprotect`, and returns the list that results in byte order. Needs a
+    /// token carrying the protected refs claim, and reports
+    /// [`ErrorKind::ProtectedRef`] without one. A transport that cannot do
+    /// this keeps the default, which reports [`ErrorKind::NoRefProtection`].
+    fn protect_refs<'a>(
+        &'a self,
+        protect: &'a [Vec<u8>],
+        unprotect: &'a [Vec<u8>],
+    ) -> BoxFuture<'a, Result<Vec<Vec<u8>>>> {
+        let _ = (protect, unprotect);
+        Box::pin(async { Err(Error::new(ErrorKind::NoRefProtection, "")) })
+    }
+
     /// What the server is holding for the store. A transport with no server
     /// to ask keeps the default, which reports [`ErrorKind::NoUsage`].
     fn usage(&self) -> BoxFuture<'_, Result<Usage>> {

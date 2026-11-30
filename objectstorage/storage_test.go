@@ -225,7 +225,7 @@ func TestAStaleTokenIsRefusedOnEveryBucket(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ListRefs: %v", err)
 		}
-		if _, err := srv.UpdateRef(ctx, storeID, refs[0].Name, head[0].Commit, stale, false); !errors.Is(err, protovcs.ErrRaceLost) {
+		if _, err := srv.UpdateRef(ctx, storeID, refs[0].Name, head[0].Commit, stale, false, server.AnyRef); !errors.Is(err, protovcs.ErrRaceLost) {
 			t.Fatalf("a stale token returned %v, want ErrRaceLost", err)
 		}
 	})

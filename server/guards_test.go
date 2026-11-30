@@ -55,13 +55,13 @@ func TestABranchCannotLeaveItsOwnHistoryByAccident(t *testing.T) {
 	s, _ := newServer(t, &pb.Quota{MaxBytes: 1 << 20})
 
 	first := commitOn(t, s, protovcs.CommitID{}, 1, 1)
-	state, err := s.UpdateRef(ctx, storeID, []byte("main"), first, "", false)
+	state, err := s.UpdateRef(ctx, storeID, []byte("main"), first, "", false, server.AnyRef)
 	if err != nil {
 		t.Fatalf("UpdateRef: %v", err)
 	}
 
 	second := commitOn(t, s, first, 1, 2)
-	state, err = s.UpdateRef(ctx, storeID, []byte("main"), second, state.CASToken, false)
+	state, err = s.UpdateRef(ctx, storeID, []byte("main"), second, state.CASToken, false, server.AnyRef)
 	if err != nil {
 		t.Fatalf("UpdateRef: %v", err)
 	}
@@ -70,7 +70,7 @@ func TestABranchCannotLeaveItsOwnHistoryByAccident(t *testing.T) {
 	// or writing from stale state produces.
 	unrelated := commitOn(t, s, protovcs.CommitID{}, 1, 3)
 
-	if _, err := s.UpdateRef(ctx, storeID, []byte("main"), unrelated, state.CASToken, false); !errors.Is(err, protovcs.ErrNotFastForward) {
+	if _, err := s.UpdateRef(ctx, storeID, []byte("main"), unrelated, state.CASToken, false, server.AnyRef); !errors.Is(err, protovcs.ErrNotFastForward) {
 		t.Fatalf("moving a branch off its history returned %v, want ErrNotFastForward", err)
 	}
 
@@ -89,7 +89,7 @@ func TestForceAllowsLeavingHistoryDeliberately(t *testing.T) {
 	s, _ := newServer(t, &pb.Quota{MaxBytes: 1 << 20})
 
 	first := commitOn(t, s, protovcs.CommitID{}, 1, 1)
-	state, err := s.UpdateRef(ctx, storeID, []byte("main"), first, "", false)
+	state, err := s.UpdateRef(ctx, storeID, []byte("main"), first, "", false, server.AnyRef)
 	if err != nil {
 		t.Fatalf("UpdateRef: %v", err)
 	}
@@ -98,7 +98,7 @@ func TestForceAllowsLeavingHistoryDeliberately(t *testing.T) {
 	// do this, and they say so rather than being indistinguishable from a
 	// mistake.
 	unrelated := commitOn(t, s, protovcs.CommitID{}, 1, 2)
-	if _, err := s.UpdateRef(ctx, storeID, []byte("main"), unrelated, state.CASToken, true); err != nil {
+	if _, err := s.UpdateRef(ctx, storeID, []byte("main"), unrelated, state.CASToken, true, server.AnyRef); err != nil {
 		t.Fatalf("a forced move was refused: %v", err)
 	}
 }
@@ -111,20 +111,20 @@ func TestALostRaceIsNotReportedAsANonFastForward(t *testing.T) {
 	s, _ := newServer(t, &pb.Quota{MaxBytes: 1 << 20})
 
 	first := commitOn(t, s, protovcs.CommitID{}, 1, 1)
-	state, err := s.UpdateRef(ctx, storeID, []byte("main"), first, "", false)
+	state, err := s.UpdateRef(ctx, storeID, []byte("main"), first, "", false, server.AnyRef)
 	if err != nil {
 		t.Fatalf("UpdateRef: %v", err)
 	}
 
 	second := commitOn(t, s, first, 1, 2)
-	if _, err := s.UpdateRef(ctx, storeID, []byte("main"), second, state.CASToken, false); err != nil {
+	if _, err := s.UpdateRef(ctx, storeID, []byte("main"), second, state.CASToken, false, server.AnyRef); err != nil {
 		t.Fatalf("UpdateRef: %v", err)
 	}
 
 	// A third writer still holding the first token, with a commit that would
 	// have been a fine fast-forward from where it read.
 	third := commitOn(t, s, first, 1, 3)
-	if _, err := s.UpdateRef(ctx, storeID, []byte("main"), third, state.CASToken, false); !errors.Is(err, protovcs.ErrRaceLost) {
+	if _, err := s.UpdateRef(ctx, storeID, []byte("main"), third, state.CASToken, false, server.AnyRef); !errors.Is(err, protovcs.ErrRaceLost) {
 		t.Fatalf("a stale token returned %v, want ErrRaceLost", err)
 	}
 }

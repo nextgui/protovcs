@@ -15,9 +15,9 @@ use crate::BoxFuture;
 use crate::error::{Error, ErrorKind, Result};
 use crate::proto::{
     BeginWriteRequest, Commit, GetChunksRequest, GetCommitsRequest, GetUsageRequest,
-    HasChunksRequest, ListRefsRequest, MissingBetweenRequest, PackHintRequest, PutChunksRequest,
-    PutCommitRequest, Ref, SealedChunk as SealedChunkProto, StoreAdminServiceClient,
-    StoreServiceClient, UpdateRefRequest, Usage, WatchRefsRequest,
+    HasChunksRequest, ListRefsRequest, MissingBetweenRequest, PackHintRequest, ProtectRefsRequest,
+    PutChunksRequest, PutCommitRequest, Ref, SealedChunk as SealedChunkProto,
+    StoreAdminServiceClient, StoreServiceClient, UpdateRefRequest, Usage, WatchRefsRequest,
 };
 use crate::transport::{RefMove, RefState, SealedChunk, Transport};
 use crate::types::{ChunkId, CommitId};
@@ -147,6 +147,17 @@ fn update_ref_error(e: ConnectError) -> Error {
             ErrorKind::NotFastForward,
             e.message.clone().unwrap_or_default(),
         );
+    }
+    protected_ref_error(e)
+}
+
+/// PermissionDenied whose message carries the server's protected branch text
+/// is [`ErrorKind::ProtectedRef`]. A token for another store, or a read token,
+/// also gets PermissionDenied, with another message.
+fn protected_ref_error(e: ConnectError) -> Error {
+    let msg = e.message.clone().unwrap_or_default();
+    if e.code == ErrorCode::PermissionDenied && msg.contains("protovcs: that branch is protected") {
+        return Error::new(ErrorKind::ProtectedRef, msg);
     }
     from_connect(e)
 }
@@ -442,6 +453,28 @@ where
                 .map_err(from_connect)?
                 .into_owned()
                 .accepted)
+        })
+    }
+
+    fn protect_refs<'a>(
+        &'a self,
+        protect: &'a [Vec<u8>],
+        unprotect: &'a [Vec<u8>],
+    ) -> BoxFuture<'a, Result<Vec<Vec<u8>>>> {
+        Box::pin(async move {
+            let req = ProtectRefsRequest {
+                store_id: self.store_id.clone(),
+                protect: protect.to_vec(),
+                unprotect: unprotect.to_vec(),
+                ..Default::default()
+            };
+            Ok(self
+                .client
+                .protect_refs_with_options(req, self.options().await?)
+                .await
+                .map_err(protected_ref_error)?
+                .into_owned()
+                .protected_refs)
         })
     }
 

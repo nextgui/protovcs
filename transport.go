@@ -85,6 +85,19 @@ type SealedChunk struct {
 	Sealed []byte
 }
 
+// RefProtector is a [Transport] that can change which branches the server
+// protects. [Store.ProtectBranches] uses it.
+//
+// Separate from Transport so that a transport written before protected
+// branches existed still satisfies Transport.
+type RefProtector interface {
+	// ProtectRefs adds protect to the store's protected ref names, then
+	// removes unprotect, and returns the list that results in byte order. It
+	// returns [ErrProtectedRef] when the caller's token lacks the protected
+	// refs claim.
+	ProtectRefs(ctx context.Context, protect, unprotect [][]byte) ([][]byte, error)
+}
+
 // Transport is how a client reaches a store.
 //
 // It is the whole server surface, and none of it requires the server to

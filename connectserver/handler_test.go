@@ -341,3 +341,78 @@ func TestPutChunksWithDuplicateIDsCountsUniqueStoredChunks(t *testing.T) {
 			resp.Msg.GetStored(), resp.Msg.GetAlreadyPresent())
 	}
 }
+
+// A write token without the protected refs claim cannot create, move or
+// delete a protected branch over Connect, and can do all three to another
+// branch. A token with the claim can change main and the list.
+func TestProtectedBranchesOverConnect(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	write := f.token(t, storeID, pb.Access_ACCESS_WRITE)
+	owner, err := f.issuer.Issue(storeID, pb.Access_ACCESS_WRITE, time.Hour, storetoken.WithProtectedRefs())
+	if err != nil {
+		t.Fatal(err)
+	}
+	transport := func(tok string) *connecttransport.Transport {
+		return connecttransport.New(http.DefaultClient, f.url, storeID,
+			connecttransport.WithToken(func(context.Context) (string, error) { return tok, nil }))
+	}
+	agent, person := transport(write), transport(owner)
+	main, proposal := []byte("main-ref"), []byte("proposal-ref")
+
+	if _, err := agent.ProtectRefs(ctx, [][]byte{main}, nil); !errors.Is(err, protovcs.ErrProtectedRef) {
+		t.Fatalf("ProtectRefs without the claim returned %v, want ErrProtectedRef", err)
+	}
+	list, err := person.ProtectRefs(ctx, [][]byte{main}, nil)
+	if err != nil {
+		t.Fatalf("ProtectRefs with the claim: %v", err)
+	}
+	if len(list) != 1 || string(list[0]) != string(main) {
+		t.Fatalf("protected list is %q", list)
+	}
+
+	c1, err := f.srv.PutCommit(ctx, storeID, "", &pb.Commit{FormatVersion: protovcs.FormatVersion, NamingNonce: []byte{1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c2, err := f.srv.PutCommit(ctx, storeID, "", &pb.Commit{FormatVersion: protovcs.FormatVersion, NamingNonce: []byte{2}, Parents: [][]byte{c1.Bytes()}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := agent.UpdateRef(ctx, main, c1, "", false); !errors.Is(err, protovcs.ErrProtectedRef) {
+		t.Fatalf("creating main without the claim returned %v, want ErrProtectedRef", err)
+	}
+	head, err := person.UpdateRef(ctx, main, c1, "", false)
+	if err != nil {
+		t.Fatalf("creating main with the claim: %v", err)
+	}
+	if _, err := agent.UpdateRef(ctx, main, c2, head.CASToken, false); !errors.Is(err, protovcs.ErrProtectedRef) {
+		t.Fatalf("moving main without the claim returned %v, want ErrProtectedRef", err)
+	}
+	if _, err := agent.UpdateRef(ctx, main, protovcs.CommitID{}, head.CASToken, false); !errors.Is(err, protovcs.ErrProtectedRef) {
+		t.Fatalf("deleting main without the claim returned %v, want ErrProtectedRef", err)
+	}
+
+	p, err := agent.UpdateRef(ctx, proposal, c1, "", false)
+	if err != nil {
+		t.Fatalf("creating a proposal branch: %v", err)
+	}
+	if p, err = agent.UpdateRef(ctx, proposal, c2, p.CASToken, false); err != nil {
+		t.Fatalf("moving a proposal branch: %v", err)
+	}
+	if _, err := agent.UpdateRef(ctx, proposal, protovcs.CommitID{}, p.CASToken, false); err != nil {
+		t.Fatalf("deleting a proposal branch: %v", err)
+	}
+
+	if _, err := person.UpdateRef(ctx, main, c2, head.CASToken, false); err != nil {
+		t.Fatalf("moving main with the claim: %v", err)
+	}
+
+	// A read token is refused as before, and not reported as a protected
+	// branch: it could not have moved any branch.
+	read := transport(f.token(t, storeID, pb.Access_ACCESS_READ))
+	if _, err := read.UpdateRef(ctx, proposal, c1, "", false); err == nil || errors.Is(err, protovcs.ErrProtectedRef) {
+		t.Fatalf("a read token moving a branch returned %v, want a plain refusal", err)
+	}
+}
