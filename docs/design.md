@@ -356,8 +356,14 @@ accepts any level at or above its own. Each method's level is set in
 | Level | Methods |
 |---|---|
 | read | `ListRefs`, `WatchRefs`, `GetCommits`, `MissingBetween`, `HasChunks`, `GetChunks`, `GetUsage` |
-| write | `UpdateRef`, `PutCommit`, `BeginWrite`, `PutChunks`, `PackHint` |
+| write | `UpdateRef`, `ProtectRefs`, `PutCommit`, `BeginWrite`, `PutChunks`, `PackHint` |
 | admin | `CreateStore`, `GetStore`, `SetQuota`, `DeleteStore`, `RestoreStore`, `TriggerMaintenance` |
+
+A store can also protect some of its branches. Changing a protected branch, or
+the list of them, needs write access and a second claim in the token,
+`PROTECTED_REFS_ALLOWED`. The server checks it against a list of ref names in
+the store's record. [protected-branches.md](protected-branches.md) describes
+this.
 
 A method missing from the table is refused to everyone. `SetQuota` is admin, so
 a deployment that gives users admin tokens lets them raise their own limits.
