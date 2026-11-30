@@ -464,12 +464,13 @@ func (x *SchemaChunk) GetCanonicalVersion() uint32 {
 }
 
 type Ref struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          []byte                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Commit        []byte                 `protobuf:"bytes,2,opt,name=commit,proto3" json:"commit,omitempty"`
-	CasToken      string                 `protobuf:"bytes,3,opt,name=cas_token,json=casToken,proto3" json:"cas_token,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Name             []byte                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Commit           []byte                 `protobuf:"bytes,2,opt,name=commit,proto3" json:"commit,omitempty"`
+	CasToken         string                 `protobuf:"bytes,3,opt,name=cas_token,json=casToken,proto3" json:"cas_token,omitempty"`
+	BranchPolicyData []byte                 `protobuf:"bytes,4,opt,name=branch_policy_data,json=branchPolicyData,proto3" json:"branch_policy_data,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Ref) Reset() {
@@ -521,6 +522,13 @@ func (x *Ref) GetCasToken() string {
 		return x.CasToken
 	}
 	return ""
+}
+
+func (x *Ref) GetBranchPolicyData() []byte {
+	if x != nil {
+		return x.BranchPolicyData
+	}
+	return nil
 }
 
 type PackHintRecord struct {
@@ -911,11 +919,12 @@ const file_proto_protovcs_v1_store_proto_rawDesc = "" +
 	"\vdescriptors\x18\x02 \x01(\v2\".google.protobuf.FileDescriptorSetR\vdescriptors\x12!\n" +
 	"\froot_message\x18\x03 \x01(\tR\vrootMessage\x12%\n" +
 	"\x0eschema_version\x18\x04 \x01(\rR\rschemaVersion\x12+\n" +
-	"\x11canonical_version\x18\x05 \x01(\rR\x10canonicalVersion\"N\n" +
+	"\x11canonical_version\x18\x05 \x01(\rR\x10canonicalVersion\"|\n" +
 	"\x03Ref\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\fR\x04name\x12\x16\n" +
 	"\x06commit\x18\x02 \x01(\fR\x06commit\x12\x1b\n" +
-	"\tcas_token\x18\x03 \x01(\tR\bcasToken\"\x82\x01\n" +
+	"\tcas_token\x18\x03 \x01(\tR\bcasToken\x12,\n" +
+	"\x12branch_policy_data\x18\x04 \x01(\fR\x10branchPolicyData\"\x82\x01\n" +
 	"\x0ePackHintRecord\x12\x16\n" +
 	"\x06commit\x18\x01 \x01(\fR\x06commit\x12\x1b\n" +
 	"\tchunk_ids\x18\x02 \x03(\fR\bchunkIds\x12;\n" +

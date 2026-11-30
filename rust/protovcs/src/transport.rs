@@ -14,6 +14,10 @@ pub struct RefState {
     pub commit: CommitId,
     /// What a writer must return to move it.
     pub cas_token: String,
+    /// What the server's branch policy keeps about this branch, such as
+    /// which grant owns it. Opaque to protovcs. Changing it changes
+    /// `cas_token`.
+    pub policy_data: Vec<u8>,
 }
 
 /// Whether two ref sets describe the same branches at the same commits, in
@@ -113,6 +117,22 @@ pub trait Transport: MaybeSend + MaybeSync {
     /// whether the server kept the hint.
     fn pack_hint<'a>(&'a self, commit: CommitId, ids: &'a [ChunkId])
     -> BoxFuture<'a, Result<bool>>;
+
+    /// Replaces branch `name`'s policy data without moving it, under
+    /// compare-and-swap against `expected`, and returns the ref as it now is.
+    /// Reports [`ErrorKind::RaceLost`] when the ref changed and
+    /// [`ErrorKind::BranchRefused`] when the server's branch policy refuses.
+    /// A transport that cannot do this keeps the default, which reports
+    /// [`ErrorKind::NoBranchPolicy`].
+    fn set_branch_policy_data<'a>(
+        &'a self,
+        name: &'a [u8],
+        expected: &'a str,
+        data: &'a [u8],
+    ) -> BoxFuture<'a, Result<RefState>> {
+        let _ = (name, expected, data);
+        Box::pin(async { Err(Error::new(ErrorKind::NoBranchPolicy, "")) })
+    }
 
     /// What the server is holding for the store. A transport with no server
     /// to ask keeps the default, which reports [`ErrorKind::NoUsage`].

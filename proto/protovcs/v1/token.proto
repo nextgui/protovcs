@@ -54,6 +54,12 @@ message StoreToken {
   // but it makes a token identifiable in a log without the log holding the
   // signature.
   bytes nonce = 5;
+
+  // What the server's branch policy knows about the bearer, such as which
+  // grant it acts for. Opaque to protovcs: the issuer writes it and the
+  // server's RefPolicy reads it. Empty under the default policy, and on every
+  // token minted before this field existed. See docs/branch-policies.md.
+  bytes token_policy_data = 6;
 }
 
 // Access is what a bearer may do to a store.

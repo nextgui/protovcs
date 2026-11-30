@@ -341,3 +341,100 @@ func TestPutChunksWithDuplicateIDsCountsUniqueStoredChunks(t *testing.T) {
 			resp.Msg.GetStored(), resp.Msg.GetAlreadyPresent())
 	}
 }
+
+// grantPolicy lets a token whose policy data names a grant change only the
+// branches that grant created. A token with no policy data changes anything.
+type grantPolicy struct{}
+
+func (grantPolicy) UpdateBranch(_ context.Context, u server.BranchUpdate) ([]byte, error) {
+	grant := u.Caller().TokenPolicyData()
+	switch {
+	case len(grant) == 0:
+		return u.CurrentPolicyData(), nil
+	case !u.Exists(), string(u.CurrentPolicyData()) == string(grant):
+		return grant, nil
+	default:
+		return nil, errors.New("not this grant's branch")
+	}
+}
+
+func (grantPolicy) SetBranchPolicyData(_ context.Context, c server.BranchPolicyChange) error {
+	if len(c.Caller().TokenPolicyData()) != 0 {
+		return errors.New("only a person sets branch data")
+	}
+	return nil
+}
+
+// Token policy data travels in a signed token to the server's policy, branch
+// policy data comes back on the ref, and a refusal reaches the client as
+// ErrBranchRefused.
+func TestABranchPolicyOverConnect(t *testing.T) {
+	f := newFixture(t)
+	f.srv.WithRefPolicy(grantPolicy{})
+	ctx := context.Background()
+	person := f.token(t, storeID, pb.Access_ACCESS_WRITE)
+	agent, err := f.issuer.Issue(storeID, pb.Access_ACCESS_WRITE, time.Hour, storetoken.WithTokenPolicyData([]byte("g1")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	transport := func(tok string) *connecttransport.Transport {
+		return connecttransport.New(http.DefaultClient, f.url, storeID,
+			connecttransport.WithToken(func(context.Context) (string, error) { return tok, nil }))
+	}
+	owner, bot := transport(person), transport(agent)
+	main, proposal := []byte("main-ref"), []byte("proposal-ref")
+
+	c1, err := f.srv.PutCommit(ctx, storeID, "", &pb.Commit{FormatVersion: protovcs.FormatVersion, NamingNonce: []byte{1}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c2, err := f.srv.PutCommit(ctx, storeID, "", &pb.Commit{FormatVersion: protovcs.FormatVersion, NamingNonce: []byte{2}, Parents: [][]byte{c1.Bytes()}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	head, err := owner.UpdateRef(ctx, main, c1, "", false)
+	if err != nil {
+		t.Fatalf("a person creating main: %v", err)
+	}
+	if _, err := bot.UpdateRef(ctx, main, c2, head.CASToken, false); !errors.Is(err, protovcs.ErrBranchRefused) {
+		t.Fatalf("a grant moving main returned %v, want ErrBranchRefused", err)
+	}
+
+	p, err := bot.UpdateRef(ctx, proposal, c1, "", false)
+	if err != nil {
+		t.Fatalf("a grant creating a proposal: %v", err)
+	}
+	if string(p.PolicyData) != "g1" {
+		t.Fatalf("the proposal came back stamped %q, want g1", p.PolicyData)
+	}
+	refs, err := bot.ListRefs(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range refs {
+		if string(r.Name) == string(proposal) && string(r.PolicyData) != "g1" {
+			t.Fatalf("ListRefs reports the proposal stamped %q, want g1", r.PolicyData)
+		}
+	}
+
+	if _, err := bot.SetBranchPolicyData(ctx, proposal, p.CASToken, nil); !errors.Is(err, protovcs.ErrBranchRefused) {
+		t.Fatalf("a grant locking returned %v, want ErrBranchRefused", err)
+	}
+	if _, err := owner.SetBranchPolicyData(ctx, proposal, "stale", nil); !errors.Is(err, protovcs.ErrRaceLost) {
+		t.Fatalf("locking a stale state returned %v, want ErrRaceLost", err)
+	}
+	locked, err := owner.SetBranchPolicyData(ctx, proposal, p.CASToken, nil)
+	if err != nil {
+		t.Fatalf("a person locking: %v", err)
+	}
+	if _, err := bot.UpdateRef(ctx, proposal, c2, locked.CASToken, false); !errors.Is(err, protovcs.ErrBranchRefused) {
+		t.Fatalf("a grant moving a locked proposal returned %v, want ErrBranchRefused", err)
+	}
+
+	// A read token is refused as before, and not reported as a policy refusal.
+	read := transport(f.token(t, storeID, pb.Access_ACCESS_READ))
+	if _, err := read.UpdateRef(ctx, []byte("other"), c1, "", false); err == nil || errors.Is(err, protovcs.ErrBranchRefused) {
+		t.Fatalf("a read token moving a branch returned %v, want a plain refusal", err)
+	}
+}

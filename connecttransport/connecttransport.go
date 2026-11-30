@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"connectrpc.com/connect"
 
@@ -151,7 +152,7 @@ func (t *Transport) ListRefs(ctx context.Context) ([]protovcs.RefState, error) {
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, protovcs.RefState{Name: r.GetName(), Commit: commit, CASToken: r.GetCasToken()})
+		out = append(out, protovcs.RefState{Name: r.GetName(), Commit: commit, CASToken: r.GetCasToken(), PolicyData: r.GetBranchPolicyData()})
 	}
 	return out, nil
 }
@@ -208,7 +209,7 @@ func (t *Transport) watchOnce(ctx context.Context, deliver func([]protovcs.RefSt
 			if err != nil {
 				return delivered, err
 			}
-			refs = append(refs, protovcs.RefState{Name: r.GetName(), Commit: commit, CASToken: r.GetCasToken()})
+			refs = append(refs, protovcs.RefState{Name: r.GetName(), Commit: commit, CASToken: r.GetCasToken(), PolicyData: r.GetBranchPolicyData()})
 		}
 		if err := deliver(refs); err != nil {
 			return delivered, err
@@ -238,7 +239,57 @@ func updateRefError(err error) error {
 	if errors.As(err, &cerr) && cerr.Code() == connect.CodeFailedPrecondition {
 		return fmt.Errorf("%w: %s", protovcs.ErrNotFastForward, cerr.Message())
 	}
+	return branchRefusedError(err)
+}
+
+// branchRefusedError turns the server's branch policy refusal into
+// [protovcs.ErrBranchRefused].
+//
+// PermissionDenied alone is not enough to tell: a token for another store, or
+// a read token, gets it too. The server's message for this refusal starts with
+// ErrBranchRefused's text, so that is what is matched.
+func branchRefusedError(err error) error {
+	var cerr *connect.Error
+	if errors.As(err, &cerr) && cerr.Code() == connect.CodePermissionDenied &&
+		strings.Contains(cerr.Message(), protovcs.ErrBranchRefused.Error()) {
+		return fmt.Errorf("%w: %s", protovcs.ErrBranchRefused, cerr.Message())
+	}
 	return fromConnect(err)
+}
+
+var _ protovcs.BranchPolicyWriter = (*Transport)(nil)
+
+// SetBranchPolicyData replaces one branch's policy data without moving it.
+func (t *Transport) SetBranchPolicyData(ctx context.Context, name []byte, expected string, data []byte) (protovcs.RefState, error) {
+	resp, err := t.client.SetBranchPolicyData(ctx, connect.NewRequest(&pb.SetBranchPolicyDataRequest{
+		StoreId:          t.storeID,
+		Name:             name,
+		ExpectedCasToken: expected,
+		BranchPolicyData: data,
+	}))
+	if err != nil {
+		return protovcs.RefState{}, branchRefusedError(err)
+	}
+	current, err := refStateOf(resp.Msg.GetCurrent())
+	if err != nil {
+		return protovcs.RefState{}, err
+	}
+	if !resp.Msg.GetUpdated() {
+		return current, protovcs.ErrRaceLost
+	}
+	return current, nil
+}
+
+// refStateOf reads a Ref off the wire. A nil Ref is the zero state.
+func refStateOf(r *pb.Ref) (protovcs.RefState, error) {
+	if r == nil {
+		return protovcs.RefState{}, nil
+	}
+	commit, err := protovcs.CommitIDFromBytes(r.GetCommit())
+	if err != nil {
+		return protovcs.RefState{}, err
+	}
+	return protovcs.RefState{Name: r.GetName(), Commit: commit, CASToken: r.GetCasToken(), PolicyData: r.GetBranchPolicyData()}, nil
 }
 
 // UpdateRef moves a branch, or reports that somebody else moved it first.
@@ -261,7 +312,7 @@ func (t *Transport) UpdateRef(ctx context.Context, name []byte, commit protovcs.
 		if err != nil {
 			return protovcs.RefState{}, err
 		}
-		current = protovcs.RefState{Name: r.GetName(), Commit: got, CASToken: r.GetCasToken()}
+		current = protovcs.RefState{Name: r.GetName(), Commit: got, CASToken: r.GetCasToken(), PolicyData: r.GetBranchPolicyData()}
 	}
 
 	// A refused move comes back as a successful call reporting failure, because

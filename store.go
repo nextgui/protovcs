@@ -159,6 +159,25 @@ func (s *Store) CreateBranch(ctx context.Context, name string, at CommitID) erro
 	return nil
 }
 
+// SetPolicyData replaces the branch's policy data without moving it, such as
+// to lock a proposal once it has been applied. expected is the CASToken of the
+// state the caller decided on, from [Branch.Head], so the change applies to
+// that state or not at all. See docs/branch-policies.md.
+//
+// Returns the ref as it now is. Returns [ErrRaceLost] when the branch changed
+// since expected was read, [ErrBranchRefused] when the server's branch policy
+// refuses, and an error when the transport cannot set policy data.
+func (b *Branch) SetPolicyData(ctx context.Context, expected string, data []byte) (RefState, error) {
+	w, ok := b.store.transport.(BranchPolicyWriter)
+	if !ok {
+		return RefState{}, fmt.Errorf("protovcs: this transport (%T) cannot set branch policy data", b.store.transport)
+	}
+	if expected == "" {
+		return RefState{}, fmt.Errorf("protovcs: setting policy data on branch %s needs the CAS token of its head", b.name)
+	}
+	return w.SetBranchPolicyData(ctx, b.refName, expected, data)
+}
+
 // Delete removes the branch. The commits it pointed at stay until garbage
 // collection finds nothing else reaches them.
 //

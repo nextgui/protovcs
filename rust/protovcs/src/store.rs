@@ -1152,6 +1152,34 @@ impl Branch {
         &self.name
     }
 
+    /// Replaces the branch's policy data without moving it, such as to lock
+    /// a proposal once it has been applied. `expected` is the CAS token of
+    /// the state the caller decided on, from [`Branch::head`], so the change
+    /// applies to that state or not at all. Returns the ref as it now is.
+    ///
+    /// # Errors
+    ///
+    /// [`ErrorKind::RaceLost`] when the branch changed since `expected` was
+    /// read, [`ErrorKind::BranchRefused`] when the server's branch policy
+    /// refuses, and [`ErrorKind::NoBranchPolicy`] when the transport cannot
+    /// set policy data.
+    pub async fn set_policy_data(&self, expected: &str, data: &[u8]) -> Result<RefState> {
+        if expected.is_empty() {
+            return Err(Error::new(
+                ErrorKind::Invalid,
+                format!(
+                    "protovcs: setting policy data on branch {} needs the CAS token of its head",
+                    self.name
+                ),
+            ));
+        }
+        self.store
+            .inner
+            .transport
+            .set_branch_policy_data(&self.ref_name, expected, data)
+            .await
+    }
+
     /// The store this branch is in.
     pub fn store(&self) -> &Store {
         &self.store

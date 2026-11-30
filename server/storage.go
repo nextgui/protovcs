@@ -114,6 +114,10 @@ type Storage interface {
 
 	ListRefs(ctx context.Context, storeID string) ([]protovcs.RefState, error)
 
+	// GetRef returns one ref, and false when the store has no ref of that
+	// name.
+	GetRef(ctx context.Context, storeID string, name []byte) (protovcs.RefState, bool, error)
+
 	// UpdateRef moves a branch only if its token still matches, and returns
 	// protovcs.ErrRaceLost when it does not.
 	//
@@ -122,7 +126,11 @@ type Storage interface {
 	// that does not descend from where the branch is, which is a different
 	// mistake: losing a race is ordinary and retried, while leaving a branch's
 	// own history orphans everything in between.
-	UpdateRef(ctx context.Context, storeID string, name []byte, commit protovcs.CommitID, expected string, force bool) (protovcs.RefState, error)
+	//
+	// policyData is the ref's new branch policy data. It is written in the same
+	// compare-and-swap as the commit, so a ref never exists with a commit from
+	// one write and policy data from another. A delete ignores it.
+	UpdateRef(ctx context.Context, storeID string, name []byte, commit protovcs.CommitID, expected string, force bool, policyData []byte) (protovcs.RefState, error)
 
 	// Reservations. A reservation holds quota between a client being told it
 	// may write and the commit that spends it.

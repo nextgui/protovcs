@@ -41,6 +41,13 @@ service StoreService {
   // duplicated or interrupted with no coordination.
   rpc UpdateRef(UpdateRefRequest) returns (UpdateRefResponse);
 
+  // SetBranchPolicyData replaces one branch's branch_policy_data without
+  // moving it, such as to lock a proposal once it has been applied.
+  //
+  // Under compare-and-swap like UpdateRef, and decided by the server's branch
+  // policy, which may refuse it.
+  rpc SetBranchPolicyData(SetBranchPolicyDataRequest) returns (SetBranchPolicyDataResponse);
+
   // GetCommits walks back from a commit, at most depth records.
   //
   // Depth 1 is what a shallow clone uses: a commit names a complete copy of the
@@ -172,6 +179,31 @@ message UpdateRefResponse {
 
   // What the ref holds now, whether or not this call changed it. A writer that
   // lost uses this to rebuild without a second round trip.
+  Ref current = 2;
+}
+
+// SetBranchPolicyDataRequest replaces one branch's policy data.
+message SetBranchPolicyDataRequest {
+  // Which store to write.
+  string store_id = 1;
+
+  // The branch, as in UpdateRefRequest.name.
+  bytes name = 2;
+
+  // The token from the Ref this writer read. Required: the branch must exist,
+  // and the change applies only to the state the writer saw.
+  string expected_cas_token = 3;
+
+  // The new branch_policy_data. Opaque to protovcs.
+  bytes branch_policy_data = 4;
+}
+
+// SetBranchPolicyDataResponse reports what happened, as UpdateRefResponse does.
+message SetBranchPolicyDataResponse {
+  // False when another writer changed the ref first.
+  bool updated = 1;
+
+  // What the ref holds now.
   Ref current = 2;
 }
 

@@ -38,6 +38,9 @@ const (
 	StoreServiceWatchRefsProcedure = "/nextgui.protovcs.v1.StoreService/WatchRefs"
 	// StoreServiceUpdateRefProcedure is the fully-qualified name of the StoreService's UpdateRef RPC.
 	StoreServiceUpdateRefProcedure = "/nextgui.protovcs.v1.StoreService/UpdateRef"
+	// StoreServiceSetBranchPolicyDataProcedure is the fully-qualified name of the StoreService's
+	// SetBranchPolicyData RPC.
+	StoreServiceSetBranchPolicyDataProcedure = "/nextgui.protovcs.v1.StoreService/SetBranchPolicyData"
 	// StoreServiceGetCommitsProcedure is the fully-qualified name of the StoreService's GetCommits RPC.
 	StoreServiceGetCommitsProcedure = "/nextgui.protovcs.v1.StoreService/GetCommits"
 	// StoreServicePutCommitProcedure is the fully-qualified name of the StoreService's PutCommit RPC.
@@ -62,6 +65,7 @@ type StoreServiceClient interface {
 	ListRefs(context.Context, *connect.Request[ListRefsRequest]) (*connect.Response[ListRefsResponse], error)
 	WatchRefs(context.Context, *connect.Request[WatchRefsRequest]) (*connect.ServerStreamForClient[WatchRefsResponse], error)
 	UpdateRef(context.Context, *connect.Request[UpdateRefRequest]) (*connect.Response[UpdateRefResponse], error)
+	SetBranchPolicyData(context.Context, *connect.Request[SetBranchPolicyDataRequest]) (*connect.Response[SetBranchPolicyDataResponse], error)
 	GetCommits(context.Context, *connect.Request[GetCommitsRequest]) (*connect.Response[GetCommitsResponse], error)
 	PutCommit(context.Context, *connect.Request[PutCommitRequest]) (*connect.Response[PutCommitResponse], error)
 	MissingBetween(context.Context, *connect.Request[MissingBetweenRequest]) (*connect.Response[MissingBetweenResponse], error)
@@ -99,6 +103,12 @@ func NewStoreServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+StoreServiceUpdateRefProcedure,
 			connect.WithSchema(storeServiceMethods.ByName("UpdateRef")),
+			connect.WithClientOptions(opts...),
+		),
+		setBranchPolicyData: connect.NewClient[SetBranchPolicyDataRequest, SetBranchPolicyDataResponse](
+			httpClient,
+			baseURL+StoreServiceSetBranchPolicyDataProcedure,
+			connect.WithSchema(storeServiceMethods.ByName("SetBranchPolicyData")),
 			connect.WithClientOptions(opts...),
 		),
 		getCommits: connect.NewClient[GetCommitsRequest, GetCommitsResponse](
@@ -154,17 +164,18 @@ func NewStoreServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 
 // storeServiceClient implements StoreServiceClient.
 type storeServiceClient struct {
-	listRefs       *connect.Client[ListRefsRequest, ListRefsResponse]
-	watchRefs      *connect.Client[WatchRefsRequest, WatchRefsResponse]
-	updateRef      *connect.Client[UpdateRefRequest, UpdateRefResponse]
-	getCommits     *connect.Client[GetCommitsRequest, GetCommitsResponse]
-	putCommit      *connect.Client[PutCommitRequest, PutCommitResponse]
-	missingBetween *connect.Client[MissingBetweenRequest, MissingBetweenResponse]
-	beginWrite     *connect.Client[BeginWriteRequest, BeginWriteResponse]
-	hasChunks      *connect.Client[HasChunksRequest, HasChunksResponse]
-	putChunks      *connect.Client[PutChunksRequest, PutChunksResponse]
-	getChunks      *connect.Client[GetChunksRequest, GetChunksResponse]
-	packHint       *connect.Client[PackHintRequest, PackHintResponse]
+	listRefs            *connect.Client[ListRefsRequest, ListRefsResponse]
+	watchRefs           *connect.Client[WatchRefsRequest, WatchRefsResponse]
+	updateRef           *connect.Client[UpdateRefRequest, UpdateRefResponse]
+	setBranchPolicyData *connect.Client[SetBranchPolicyDataRequest, SetBranchPolicyDataResponse]
+	getCommits          *connect.Client[GetCommitsRequest, GetCommitsResponse]
+	putCommit           *connect.Client[PutCommitRequest, PutCommitResponse]
+	missingBetween      *connect.Client[MissingBetweenRequest, MissingBetweenResponse]
+	beginWrite          *connect.Client[BeginWriteRequest, BeginWriteResponse]
+	hasChunks           *connect.Client[HasChunksRequest, HasChunksResponse]
+	putChunks           *connect.Client[PutChunksRequest, PutChunksResponse]
+	getChunks           *connect.Client[GetChunksRequest, GetChunksResponse]
+	packHint            *connect.Client[PackHintRequest, PackHintResponse]
 }
 
 // ListRefs calls nextgui.protovcs.v1.StoreService.ListRefs.
@@ -180,6 +191,11 @@ func (c *storeServiceClient) WatchRefs(ctx context.Context, req *connect.Request
 // UpdateRef calls nextgui.protovcs.v1.StoreService.UpdateRef.
 func (c *storeServiceClient) UpdateRef(ctx context.Context, req *connect.Request[UpdateRefRequest]) (*connect.Response[UpdateRefResponse], error) {
 	return c.updateRef.CallUnary(ctx, req)
+}
+
+// SetBranchPolicyData calls nextgui.protovcs.v1.StoreService.SetBranchPolicyData.
+func (c *storeServiceClient) SetBranchPolicyData(ctx context.Context, req *connect.Request[SetBranchPolicyDataRequest]) (*connect.Response[SetBranchPolicyDataResponse], error) {
+	return c.setBranchPolicyData.CallUnary(ctx, req)
 }
 
 // GetCommits calls nextgui.protovcs.v1.StoreService.GetCommits.
@@ -227,6 +243,7 @@ type StoreServiceHandler interface {
 	ListRefs(context.Context, *connect.Request[ListRefsRequest]) (*connect.Response[ListRefsResponse], error)
 	WatchRefs(context.Context, *connect.Request[WatchRefsRequest], *connect.ServerStream[WatchRefsResponse]) error
 	UpdateRef(context.Context, *connect.Request[UpdateRefRequest]) (*connect.Response[UpdateRefResponse], error)
+	SetBranchPolicyData(context.Context, *connect.Request[SetBranchPolicyDataRequest]) (*connect.Response[SetBranchPolicyDataResponse], error)
 	GetCommits(context.Context, *connect.Request[GetCommitsRequest]) (*connect.Response[GetCommitsResponse], error)
 	PutCommit(context.Context, *connect.Request[PutCommitRequest]) (*connect.Response[PutCommitResponse], error)
 	MissingBetween(context.Context, *connect.Request[MissingBetweenRequest]) (*connect.Response[MissingBetweenResponse], error)
@@ -260,6 +277,12 @@ func NewStoreServiceHandler(svc StoreServiceHandler, opts ...connect.HandlerOpti
 		StoreServiceUpdateRefProcedure,
 		svc.UpdateRef,
 		connect.WithSchema(storeServiceMethods.ByName("UpdateRef")),
+		connect.WithHandlerOptions(opts...),
+	)
+	storeServiceSetBranchPolicyDataHandler := connect.NewUnaryHandler(
+		StoreServiceSetBranchPolicyDataProcedure,
+		svc.SetBranchPolicyData,
+		connect.WithSchema(storeServiceMethods.ByName("SetBranchPolicyData")),
 		connect.WithHandlerOptions(opts...),
 	)
 	storeServiceGetCommitsHandler := connect.NewUnaryHandler(
@@ -318,6 +341,8 @@ func NewStoreServiceHandler(svc StoreServiceHandler, opts ...connect.HandlerOpti
 			storeServiceWatchRefsHandler.ServeHTTP(w, r)
 		case StoreServiceUpdateRefProcedure:
 			storeServiceUpdateRefHandler.ServeHTTP(w, r)
+		case StoreServiceSetBranchPolicyDataProcedure:
+			storeServiceSetBranchPolicyDataHandler.ServeHTTP(w, r)
 		case StoreServiceGetCommitsProcedure:
 			storeServiceGetCommitsHandler.ServeHTTP(w, r)
 		case StoreServicePutCommitProcedure:
@@ -353,6 +378,10 @@ func (UnimplementedStoreServiceHandler) WatchRefs(context.Context, *connect.Requ
 
 func (UnimplementedStoreServiceHandler) UpdateRef(context.Context, *connect.Request[UpdateRefRequest]) (*connect.Response[UpdateRefResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("nextgui.protovcs.v1.StoreService.UpdateRef is not implemented"))
+}
+
+func (UnimplementedStoreServiceHandler) SetBranchPolicyData(context.Context, *connect.Request[SetBranchPolicyDataRequest]) (*connect.Response[SetBranchPolicyDataResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("nextgui.protovcs.v1.StoreService.SetBranchPolicyData is not implemented"))
 }
 
 func (UnimplementedStoreServiceHandler) GetCommits(context.Context, *connect.Request[GetCommitsRequest]) (*connect.Response[GetCommitsResponse], error) {

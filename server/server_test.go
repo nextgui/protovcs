@@ -341,7 +341,7 @@ func TestCollectionKeepsWhatIsReachable(t *testing.T) {
 	if err != nil {
 		t.Fatalf("PutCommit: %v", err)
 	}
-	if _, err := s.UpdateRef(ctx, storeID, []byte("main"), commit, "", false); err != nil {
+	if _, err := s.UpdateRef(ctx, storeID, []byte("main"), commit, "", false, server.Caller{}); err != nil {
 		t.Fatalf("UpdateRef: %v", err)
 	}
 

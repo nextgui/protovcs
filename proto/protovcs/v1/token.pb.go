@@ -74,14 +74,15 @@ func (Access) EnumDescriptor() ([]byte, []int) {
 }
 
 type StoreToken struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	StoreId       string                 `protobuf:"bytes,1,opt,name=store_id,json=storeId,proto3" json:"store_id,omitempty"`
-	Access        Access                 `protobuf:"varint,2,opt,name=access,proto3,enum=nextgui.protovcs.v1.Access" json:"access,omitempty"`
-	ExpiresUnix   int64                  `protobuf:"varint,3,opt,name=expires_unix,json=expiresUnix,proto3" json:"expires_unix,omitempty"`
-	NotBeforeUnix int64                  `protobuf:"varint,4,opt,name=not_before_unix,json=notBeforeUnix,proto3" json:"not_before_unix,omitempty"`
-	Nonce         []byte                 `protobuf:"bytes,5,opt,name=nonce,proto3" json:"nonce,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	StoreId         string                 `protobuf:"bytes,1,opt,name=store_id,json=storeId,proto3" json:"store_id,omitempty"`
+	Access          Access                 `protobuf:"varint,2,opt,name=access,proto3,enum=nextgui.protovcs.v1.Access" json:"access,omitempty"`
+	ExpiresUnix     int64                  `protobuf:"varint,3,opt,name=expires_unix,json=expiresUnix,proto3" json:"expires_unix,omitempty"`
+	NotBeforeUnix   int64                  `protobuf:"varint,4,opt,name=not_before_unix,json=notBeforeUnix,proto3" json:"not_before_unix,omitempty"`
+	Nonce           []byte                 `protobuf:"bytes,5,opt,name=nonce,proto3" json:"nonce,omitempty"`
+	TokenPolicyData []byte                 `protobuf:"bytes,6,opt,name=token_policy_data,json=tokenPolicyData,proto3" json:"token_policy_data,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *StoreToken) Reset() {
@@ -149,18 +150,26 @@ func (x *StoreToken) GetNonce() []byte {
 	return nil
 }
 
+func (x *StoreToken) GetTokenPolicyData() []byte {
+	if x != nil {
+		return x.TokenPolicyData
+	}
+	return nil
+}
+
 var File_proto_protovcs_v1_token_proto protoreflect.FileDescriptor
 
 const file_proto_protovcs_v1_token_proto_rawDesc = "" +
 	"\n" +
-	"\x1dproto/protovcs/v1/token.proto\x12\x13nextgui.protovcs.v1\"\xbd\x01\n" +
+	"\x1dproto/protovcs/v1/token.proto\x12\x13nextgui.protovcs.v1\"\xe9\x01\n" +
 	"\n" +
 	"StoreToken\x12\x19\n" +
 	"\bstore_id\x18\x01 \x01(\tR\astoreId\x123\n" +
 	"\x06access\x18\x02 \x01(\x0e2\x1b.nextgui.protovcs.v1.AccessR\x06access\x12!\n" +
 	"\fexpires_unix\x18\x03 \x01(\x03R\vexpiresUnix\x12&\n" +
 	"\x0fnot_before_unix\x18\x04 \x01(\x03R\rnotBeforeUnix\x12\x14\n" +
-	"\x05nonce\x18\x05 \x01(\fR\x05nonce*U\n" +
+	"\x05nonce\x18\x05 \x01(\fR\x05nonce\x12*\n" +
+	"\x11token_policy_data\x18\x06 \x01(\fR\x0ftokenPolicyData*U\n" +
 	"\x06Access\x12\x16\n" +
 	"\x12ACCESS_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vACCESS_READ\x10\x01\x12\x10\n" +

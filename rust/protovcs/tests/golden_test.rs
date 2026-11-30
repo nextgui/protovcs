@@ -339,6 +339,7 @@ fn digests_and_ref_comparison_match() {
                         name: hex(&r["name"]),
                         commit: CommitId::from_bytes(&hex(&r["commit"])).unwrap(),
                         cas_token: r["token"].as_str().unwrap().to_string(),
+                        policy_data: Vec::new(),
                     })
                     .collect()
             })

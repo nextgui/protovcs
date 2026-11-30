@@ -92,6 +92,11 @@ message Store {
   // collected without a window.
   google.protobuf.Timestamp deleted_at = 9;
 
+  // Store-wide rules for the server's branch policy, such as a table of which
+  // role may write which class of branch. Opaque to protovcs. Set at creation;
+  // nothing changes it yet. See docs/branch-policies.md.
+  bytes store_policy_data = 10;
+
   // State is whether a store is usable.
   enum State {
     // Never set on a stored record.
@@ -185,6 +190,9 @@ message CreateStoreRequest {
 
   // Its limits. Zero in any field means that limit is not enforced.
   Quota quota = 3;
+
+  // The store's store_policy_data. Ignored when the store already exists.
+  bytes store_policy_data = 4;
 }
 
 // CreateStoreResponse carries the store, new or already existing.

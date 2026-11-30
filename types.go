@@ -164,6 +164,14 @@ var (
 	// become collectable. Nothing about the write fails.
 	ErrNotFastForward = errors.New("protovcs: that commit does not descend from the branch head")
 
+	// ErrBranchRefused is returned when the server's branch policy refuses a
+	// change to a branch: a create, a move, a delete, or new policy data. See
+	// docs/branch-policies.md.
+	//
+	// Retrying with the same token does not help. Which tokens may change
+	// which branches is up to the policy and the issuer.
+	ErrBranchRefused = errors.New("protovcs: the branch policy refuses this")
+
 	// ErrTampered is returned when a chunk does not open under the name it was
 	// asked for. It is never returned for a chunk that is merely damaged in
 	// transit, which the transport reports separately.

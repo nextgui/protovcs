@@ -1,10 +1,14 @@
 package storetoken_test
 
 import (
+	"crypto/ed25519"
+	"encoding/base64"
 	"errors"
 	"strings"
 	"testing"
 	"time"
+
+	"google.golang.org/protobuf/proto"
 
 	pb "github.com/nextgui/protovcs/proto/protovcs/v1"
 	"github.com/nextgui/protovcs/storetoken"
@@ -256,5 +260,57 @@ func TestTwoTokensDiffer(t *testing.T) {
 	}
 	if first == second {
 		t.Fatal("two tokens issued in the same second are identical")
+	}
+}
+
+func TestTokenPolicyDataRoundTrips(t *testing.T) {
+	issuer, verifier := newPair(t)
+
+	for _, want := range [][]byte{nil, []byte("grant g1")} {
+		var opts []storetoken.IssueOption
+		if want != nil {
+			opts = append(opts, storetoken.WithTokenPolicyData(want))
+		}
+		token, err := issuer.Issue("store-1", pb.Access_ACCESS_WRITE, time.Hour, opts...)
+		if err != nil {
+			t.Fatalf("Issue: %v", err)
+		}
+		claims, err := verifier.Verify(token)
+		if err != nil {
+			t.Fatalf("Verify: %v", err)
+		}
+		if string(claims.TokenPolicyData) != string(want) {
+			t.Errorf("token policy data is %q, want %q", claims.TokenPolicyData, want)
+		}
+	}
+}
+
+// A token minted before the field existed has no field 6. It must verify,
+// with empty policy data.
+func TestATokenWithoutPolicyDataVerifies(t *testing.T) {
+	seed := make([]byte, storetoken.SeedLen)
+	for i := range seed {
+		seed[i] = byte(i + 3)
+	}
+	_, verifier := newPair(t)
+
+	body, err := proto.Marshal(&pb.StoreToken{
+		StoreId:       "store-1",
+		Access:        pb.Access_ACCESS_WRITE,
+		NotBeforeUnix: time.Now().Add(-time.Minute).Unix(),
+		ExpiresUnix:   time.Now().Add(time.Hour).Unix(),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sig := ed25519.Sign(ed25519.NewKeyFromSeed(seed), body)
+	token := base64.RawURLEncoding.EncodeToString(body) + "." + base64.RawURLEncoding.EncodeToString(sig)
+
+	claims, err := verifier.Verify(token)
+	if err != nil {
+		t.Fatalf("Verify: %v", err)
+	}
+	if len(claims.TokenPolicyData) != 0 {
+		t.Fatalf("an old token carries policy data %q", claims.TokenPolicyData)
 	}
 }

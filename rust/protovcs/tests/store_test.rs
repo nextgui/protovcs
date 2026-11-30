@@ -11,7 +11,7 @@ use protovcs::{
     BoxFuture, ChunkCache, ChunkId, CommitId, CommitMeta, DynamicMessage, ErrorKind, HeadMarks,
     Keyring, LogOptions, MemoryHeadMarks, ProbePoint, Result, Scope, SealedChunk, Sealer, Store,
 };
-use protovcs_memtransport::MemServer;
+use protovcs_memtransport::{BranchChange, BranchPolicy, MemServer};
 use support::*;
 
 fn set(m: &mut DynamicMessage, field: &str, v: Value) {
@@ -867,4 +867,84 @@ async fn rewrite_backs_off_on_lost_race() {
 
     assert!(res.branches_moved() >= 1);
     assert_eq!(slept.load(std::sync::atomic::Ordering::SeqCst), 1);
+}
+
+/// A grant's policy, as the server would run one: the grant may create
+/// branches, which it then owns, and change only branches it owns.
+fn grant_policy(grant: &'static [u8]) -> BranchPolicy {
+    Arc::new(move |change: BranchChange<'_>| match change {
+        BranchChange::Update { current: None, .. } => Ok(grant.to_vec()),
+        BranchChange::Update {
+            current: Some(owner),
+            ..
+        } if owner == grant => Ok(grant.to_vec()),
+        BranchChange::Update { .. } => Err("not this grant's branch".into()),
+        BranchChange::SetData { .. } => Err("only a person sets branch data".into()),
+    })
+}
+
+/// A person's policy: anything goes, and branch data is kept.
+fn person_policy() -> BranchPolicy {
+    Arc::new(|change: BranchChange<'_>| match change {
+        BranchChange::Update { current, .. } => Ok(current.unwrap_or_default().to_vec()),
+        BranchChange::SetData { .. } => Ok(Vec::new()),
+    })
+}
+
+#[tokio::test]
+async fn a_grant_writes_its_proposal_and_a_person_locks_it() {
+    let server = MemServer::new();
+    server.set_branch_policy(Some(person_policy()));
+    let owner = store(&server);
+    owner
+        .branch("main")
+        .write(&meta("first"), &store_message(3))
+        .await
+        .unwrap();
+
+    server.set_branch_policy(Some(grant_policy(b"g1")));
+    let agent = store(&server);
+    agent
+        .branch("proposals/1")
+        .write(&meta("proposal"), &store_message(4))
+        .await
+        .unwrap();
+    let err = agent
+        .branch("main")
+        .write(&meta("sneaky"), &store_message(5))
+        .await
+        .unwrap_err();
+    assert!(err.is(ErrorKind::BranchRefused), "{err}");
+
+    let (_, head) = agent.branch("proposals/1").head().await.unwrap();
+    assert_eq!(head.policy_data, b"g1");
+    let err = agent
+        .branch("proposals/1")
+        .set_policy_data(&head.cas_token, b"")
+        .await
+        .unwrap_err();
+    assert!(err.is(ErrorKind::BranchRefused), "{err}");
+
+    server.set_branch_policy(Some(person_policy()));
+    let locked = owner
+        .branch("proposals/1")
+        .set_policy_data(&head.cas_token, b"")
+        .await
+        .unwrap();
+    assert!(locked.policy_data.is_empty());
+    assert_ne!(locked.cas_token, head.cas_token);
+    let err = owner
+        .branch("proposals/1")
+        .set_policy_data(&head.cas_token, b"g1")
+        .await
+        .unwrap_err();
+    assert!(err.is(ErrorKind::RaceLost), "{err}");
+
+    server.set_branch_policy(Some(grant_policy(b"g1")));
+    let err = agent
+        .branch("proposals/1")
+        .write(&meta("late"), &store_message(6))
+        .await
+        .unwrap_err();
+    assert!(err.is(ErrorKind::BranchRefused), "{err}");
 }

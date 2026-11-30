@@ -14,13 +14,24 @@ import (
 // compare-and-swap, and a commit that names a chunk nobody stored — without a
 // network in the way. A test that only ever runs against a permissive fake
 // proves nothing about production.
+//
+// Its caller carries no token policy data. [Server.TransportAs] gives a test a
+// caller with some.
 func (s *Server) Transport(storeID string) protovcs.Transport {
-	return &directTransport{server: s, storeID: storeID}
+	return s.TransportAs(storeID, Caller{})
+}
+
+// TransportAs is [Server.Transport] for the given caller, such as a test
+// standing in for a token whose policy data limits which branches it may
+// change.
+func (s *Server) TransportAs(storeID string, caller Caller) protovcs.Transport {
+	return &directTransport{server: s, storeID: storeID, caller: caller}
 }
 
 type directTransport struct {
 	server  *Server
 	storeID string
+	caller  Caller
 }
 
 func (t *directTransport) ListRefs(ctx context.Context) ([]protovcs.RefState, error) {
@@ -32,7 +43,7 @@ func (t *directTransport) WatchRefs(ctx context.Context, deliver func([]protovcs
 }
 
 func (t *directTransport) UpdateRef(ctx context.Context, name []byte, commit protovcs.CommitID, expected string, force bool) (protovcs.RefState, error) {
-	return t.server.UpdateRef(ctx, t.storeID, name, commit, expected, force)
+	return t.server.UpdateRef(ctx, t.storeID, name, commit, expected, force, t.caller)
 }
 
 func (t *directTransport) GetCommits(ctx context.Context, from protovcs.CommitID, depth uint32) ([]*pb.Commit, error) {
@@ -69,4 +80,8 @@ func (t *directTransport) GetChunks(ctx context.Context, ids []protovcs.ChunkID)
 
 func (t *directTransport) PackHint(ctx context.Context, commit protovcs.CommitID, ids []protovcs.ChunkID) (bool, error) {
 	return t.server.PackHint(ctx, t.storeID, commit, ids)
+}
+
+func (t *directTransport) SetBranchPolicyData(ctx context.Context, name []byte, expected string, data []byte) (protovcs.RefState, error) {
+	return t.server.SetBranchPolicyData(ctx, t.storeID, name, expected, data, t.caller)
 }

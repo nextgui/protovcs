@@ -122,8 +122,19 @@ func (i *Issuer) PublicKey() []byte {
 	return append([]byte(nil), i.key.Public().(ed25519.PublicKey)...)
 }
 
+// IssueOption changes what [Issuer.Issue] puts in a token.
+type IssueOption func(*pb.StoreToken)
+
+// WithTokenPolicyData puts data for the server's branch policy in the token,
+// such as which grant the bearer acts for. protovcs does not read it; the
+// server's RefPolicy does. See docs/branch-policies.md.
+func WithTokenPolicyData(data []byte) IssueOption {
+	data = append([]byte(nil), data...)
+	return func(t *pb.StoreToken) { t.TokenPolicyData = data }
+}
+
 // Issue returns a token allowing access to one store for a bounded time.
-func (i *Issuer) Issue(storeID string, access pb.Access, lifetime time.Duration) (string, error) {
+func (i *Issuer) Issue(storeID string, access pb.Access, lifetime time.Duration, opts ...IssueOption) (string, error) {
 	if storeID == "" {
 		return "", fmt.Errorf("storetoken: a token needs a store id")
 	}
@@ -148,6 +159,9 @@ func (i *Issuer) Issue(storeID string, access pb.Access, lifetime time.Duration)
 		NotBeforeUnix: now.Add(-time.Minute).Unix(),
 		ExpiresUnix:   now.Add(lifetime).Unix(),
 		Nonce:         nonce,
+	}
+	for _, opt := range opts {
+		opt(claim)
 	}
 
 	// Deterministic marshalling is not enough here: a verifier reads the bytes
@@ -184,6 +198,11 @@ func (v *Verifier) SetClock(now func() time.Time) { v.now = now }
 type Claims struct {
 	StoreID string
 	Access  pb.Access
+
+	// TokenPolicyData is what the issuer told the server's branch policy about
+	// the bearer. Empty on a token minted without [WithTokenPolicyData],
+	// including every token minted before the field existed.
+	TokenPolicyData []byte
 
 	NotBefore time.Time
 	Expires   time.Time
@@ -236,10 +255,11 @@ func (v *Verifier) Verify(token string) (Claims, error) {
 	}
 
 	return Claims{
-		StoreID:   claim.GetStoreId(),
-		Access:    claim.GetAccess(),
-		NotBefore: notBefore,
-		Expires:   expires,
+		StoreID:         claim.GetStoreId(),
+		Access:          claim.GetAccess(),
+		TokenPolicyData: claim.GetTokenPolicyData(),
+		NotBefore:       notBefore,
+		Expires:         expires,
 	}, nil
 }
 

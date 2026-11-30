@@ -333,6 +333,126 @@ func (x *UpdateRefResponse) GetCurrent() *Ref {
 	return nil
 }
 
+type SetBranchPolicyDataRequest struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	StoreId          string                 `protobuf:"bytes,1,opt,name=store_id,json=storeId,proto3" json:"store_id,omitempty"`
+	Name             []byte                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	ExpectedCasToken string                 `protobuf:"bytes,3,opt,name=expected_cas_token,json=expectedCasToken,proto3" json:"expected_cas_token,omitempty"`
+	BranchPolicyData []byte                 `protobuf:"bytes,4,opt,name=branch_policy_data,json=branchPolicyData,proto3" json:"branch_policy_data,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *SetBranchPolicyDataRequest) Reset() {
+	*x = SetBranchPolicyDataRequest{}
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetBranchPolicyDataRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetBranchPolicyDataRequest) ProtoMessage() {}
+
+func (x *SetBranchPolicyDataRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetBranchPolicyDataRequest.ProtoReflect.Descriptor instead.
+func (*SetBranchPolicyDataRequest) Descriptor() ([]byte, []int) {
+	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *SetBranchPolicyDataRequest) GetStoreId() string {
+	if x != nil {
+		return x.StoreId
+	}
+	return ""
+}
+
+func (x *SetBranchPolicyDataRequest) GetName() []byte {
+	if x != nil {
+		return x.Name
+	}
+	return nil
+}
+
+func (x *SetBranchPolicyDataRequest) GetExpectedCasToken() string {
+	if x != nil {
+		return x.ExpectedCasToken
+	}
+	return ""
+}
+
+func (x *SetBranchPolicyDataRequest) GetBranchPolicyData() []byte {
+	if x != nil {
+		return x.BranchPolicyData
+	}
+	return nil
+}
+
+type SetBranchPolicyDataResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Updated       bool                   `protobuf:"varint,1,opt,name=updated,proto3" json:"updated,omitempty"`
+	Current       *Ref                   `protobuf:"bytes,2,opt,name=current,proto3" json:"current,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetBranchPolicyDataResponse) Reset() {
+	*x = SetBranchPolicyDataResponse{}
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetBranchPolicyDataResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetBranchPolicyDataResponse) ProtoMessage() {}
+
+func (x *SetBranchPolicyDataResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetBranchPolicyDataResponse.ProtoReflect.Descriptor instead.
+func (*SetBranchPolicyDataResponse) Descriptor() ([]byte, []int) {
+	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *SetBranchPolicyDataResponse) GetUpdated() bool {
+	if x != nil {
+		return x.Updated
+	}
+	return false
+}
+
+func (x *SetBranchPolicyDataResponse) GetCurrent() *Ref {
+	if x != nil {
+		return x.Current
+	}
+	return nil
+}
+
 type GetCommitsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	StoreId       string                 `protobuf:"bytes,1,opt,name=store_id,json=storeId,proto3" json:"store_id,omitempty"`
@@ -344,7 +464,7 @@ type GetCommitsRequest struct {
 
 func (x *GetCommitsRequest) Reset() {
 	*x = GetCommitsRequest{}
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[6]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -356,7 +476,7 @@ func (x *GetCommitsRequest) String() string {
 func (*GetCommitsRequest) ProtoMessage() {}
 
 func (x *GetCommitsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[6]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -369,7 +489,7 @@ func (x *GetCommitsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCommitsRequest.ProtoReflect.Descriptor instead.
 func (*GetCommitsRequest) Descriptor() ([]byte, []int) {
-	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{6}
+	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetCommitsRequest) GetStoreId() string {
@@ -402,7 +522,7 @@ type GetCommitsResponse struct {
 
 func (x *GetCommitsResponse) Reset() {
 	*x = GetCommitsResponse{}
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[7]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -414,7 +534,7 @@ func (x *GetCommitsResponse) String() string {
 func (*GetCommitsResponse) ProtoMessage() {}
 
 func (x *GetCommitsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[7]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -427,7 +547,7 @@ func (x *GetCommitsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCommitsResponse.ProtoReflect.Descriptor instead.
 func (*GetCommitsResponse) Descriptor() ([]byte, []int) {
-	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{7}
+	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetCommitsResponse) GetCommits() []*Commit {
@@ -448,7 +568,7 @@ type PutCommitRequest struct {
 
 func (x *PutCommitRequest) Reset() {
 	*x = PutCommitRequest{}
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[8]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -460,7 +580,7 @@ func (x *PutCommitRequest) String() string {
 func (*PutCommitRequest) ProtoMessage() {}
 
 func (x *PutCommitRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[8]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -473,7 +593,7 @@ func (x *PutCommitRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutCommitRequest.ProtoReflect.Descriptor instead.
 func (*PutCommitRequest) Descriptor() ([]byte, []int) {
-	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{8}
+	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *PutCommitRequest) GetStoreId() string {
@@ -506,7 +626,7 @@ type PutCommitResponse struct {
 
 func (x *PutCommitResponse) Reset() {
 	*x = PutCommitResponse{}
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[9]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -518,7 +638,7 @@ func (x *PutCommitResponse) String() string {
 func (*PutCommitResponse) ProtoMessage() {}
 
 func (x *PutCommitResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[9]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -531,7 +651,7 @@ func (x *PutCommitResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutCommitResponse.ProtoReflect.Descriptor instead.
 func (*PutCommitResponse) Descriptor() ([]byte, []int) {
-	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{9}
+	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *PutCommitResponse) GetId() []byte {
@@ -552,7 +672,7 @@ type MissingBetweenRequest struct {
 
 func (x *MissingBetweenRequest) Reset() {
 	*x = MissingBetweenRequest{}
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[10]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -564,7 +684,7 @@ func (x *MissingBetweenRequest) String() string {
 func (*MissingBetweenRequest) ProtoMessage() {}
 
 func (x *MissingBetweenRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[10]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -577,7 +697,7 @@ func (x *MissingBetweenRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MissingBetweenRequest.ProtoReflect.Descriptor instead.
 func (*MissingBetweenRequest) Descriptor() ([]byte, []int) {
-	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{10}
+	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *MissingBetweenRequest) GetStoreId() string {
@@ -611,7 +731,7 @@ type MissingBetweenResponse struct {
 
 func (x *MissingBetweenResponse) Reset() {
 	*x = MissingBetweenResponse{}
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[11]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -623,7 +743,7 @@ func (x *MissingBetweenResponse) String() string {
 func (*MissingBetweenResponse) ProtoMessage() {}
 
 func (x *MissingBetweenResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[11]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -636,7 +756,7 @@ func (x *MissingBetweenResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MissingBetweenResponse.ProtoReflect.Descriptor instead.
 func (*MissingBetweenResponse) Descriptor() ([]byte, []int) {
-	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{11}
+	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *MissingBetweenResponse) GetChunkIds() [][]byte {
@@ -664,7 +784,7 @@ type BeginWriteRequest struct {
 
 func (x *BeginWriteRequest) Reset() {
 	*x = BeginWriteRequest{}
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[12]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -676,7 +796,7 @@ func (x *BeginWriteRequest) String() string {
 func (*BeginWriteRequest) ProtoMessage() {}
 
 func (x *BeginWriteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[12]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -689,7 +809,7 @@ func (x *BeginWriteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BeginWriteRequest.ProtoReflect.Descriptor instead.
 func (*BeginWriteRequest) Descriptor() ([]byte, []int) {
-	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{12}
+	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *BeginWriteRequest) GetStoreId() string {
@@ -723,7 +843,7 @@ type BeginWriteResponse struct {
 
 func (x *BeginWriteResponse) Reset() {
 	*x = BeginWriteResponse{}
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[13]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -735,7 +855,7 @@ func (x *BeginWriteResponse) String() string {
 func (*BeginWriteResponse) ProtoMessage() {}
 
 func (x *BeginWriteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[13]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -748,7 +868,7 @@ func (x *BeginWriteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BeginWriteResponse.ProtoReflect.Descriptor instead.
 func (*BeginWriteResponse) Descriptor() ([]byte, []int) {
-	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{13}
+	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *BeginWriteResponse) GetReservation() string {
@@ -775,7 +895,7 @@ type HasChunksRequest struct {
 
 func (x *HasChunksRequest) Reset() {
 	*x = HasChunksRequest{}
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[14]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -787,7 +907,7 @@ func (x *HasChunksRequest) String() string {
 func (*HasChunksRequest) ProtoMessage() {}
 
 func (x *HasChunksRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[14]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -800,7 +920,7 @@ func (x *HasChunksRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HasChunksRequest.ProtoReflect.Descriptor instead.
 func (*HasChunksRequest) Descriptor() ([]byte, []int) {
-	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{14}
+	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *HasChunksRequest) GetStoreId() string {
@@ -826,7 +946,7 @@ type HasChunksResponse struct {
 
 func (x *HasChunksResponse) Reset() {
 	*x = HasChunksResponse{}
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[15]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -838,7 +958,7 @@ func (x *HasChunksResponse) String() string {
 func (*HasChunksResponse) ProtoMessage() {}
 
 func (x *HasChunksResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[15]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -851,7 +971,7 @@ func (x *HasChunksResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HasChunksResponse.ProtoReflect.Descriptor instead.
 func (*HasChunksResponse) Descriptor() ([]byte, []int) {
-	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{15}
+	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *HasChunksResponse) GetMissing() [][]byte {
@@ -872,7 +992,7 @@ type PutChunksRequest struct {
 
 func (x *PutChunksRequest) Reset() {
 	*x = PutChunksRequest{}
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[16]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -884,7 +1004,7 @@ func (x *PutChunksRequest) String() string {
 func (*PutChunksRequest) ProtoMessage() {}
 
 func (x *PutChunksRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[16]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -897,7 +1017,7 @@ func (x *PutChunksRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutChunksRequest.ProtoReflect.Descriptor instead.
 func (*PutChunksRequest) Descriptor() ([]byte, []int) {
-	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{16}
+	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *PutChunksRequest) GetStoreId() string {
@@ -931,7 +1051,7 @@ type SealedChunk struct {
 
 func (x *SealedChunk) Reset() {
 	*x = SealedChunk{}
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[17]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -943,7 +1063,7 @@ func (x *SealedChunk) String() string {
 func (*SealedChunk) ProtoMessage() {}
 
 func (x *SealedChunk) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[17]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -956,7 +1076,7 @@ func (x *SealedChunk) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SealedChunk.ProtoReflect.Descriptor instead.
 func (*SealedChunk) Descriptor() ([]byte, []int) {
-	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{17}
+	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SealedChunk) GetChunkId() []byte {
@@ -983,7 +1103,7 @@ type PutChunksResponse struct {
 
 func (x *PutChunksResponse) Reset() {
 	*x = PutChunksResponse{}
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[18]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -995,7 +1115,7 @@ func (x *PutChunksResponse) String() string {
 func (*PutChunksResponse) ProtoMessage() {}
 
 func (x *PutChunksResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[18]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1008,7 +1128,7 @@ func (x *PutChunksResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutChunksResponse.ProtoReflect.Descriptor instead.
 func (*PutChunksResponse) Descriptor() ([]byte, []int) {
-	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{18}
+	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *PutChunksResponse) GetStored() uint32 {
@@ -1035,7 +1155,7 @@ type GetChunksRequest struct {
 
 func (x *GetChunksRequest) Reset() {
 	*x = GetChunksRequest{}
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[19]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1047,7 +1167,7 @@ func (x *GetChunksRequest) String() string {
 func (*GetChunksRequest) ProtoMessage() {}
 
 func (x *GetChunksRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[19]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1060,7 +1180,7 @@ func (x *GetChunksRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetChunksRequest.ProtoReflect.Descriptor instead.
 func (*GetChunksRequest) Descriptor() ([]byte, []int) {
-	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{19}
+	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *GetChunksRequest) GetStoreId() string {
@@ -1087,7 +1207,7 @@ type GetChunksResponse struct {
 
 func (x *GetChunksResponse) Reset() {
 	*x = GetChunksResponse{}
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[20]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1099,7 +1219,7 @@ func (x *GetChunksResponse) String() string {
 func (*GetChunksResponse) ProtoMessage() {}
 
 func (x *GetChunksResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[20]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1112,7 +1232,7 @@ func (x *GetChunksResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetChunksResponse.ProtoReflect.Descriptor instead.
 func (*GetChunksResponse) Descriptor() ([]byte, []int) {
-	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{20}
+	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *GetChunksResponse) GetChunkId() []byte {
@@ -1140,7 +1260,7 @@ type PackHintRequest struct {
 
 func (x *PackHintRequest) Reset() {
 	*x = PackHintRequest{}
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[21]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1152,7 +1272,7 @@ func (x *PackHintRequest) String() string {
 func (*PackHintRequest) ProtoMessage() {}
 
 func (x *PackHintRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[21]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1165,7 +1285,7 @@ func (x *PackHintRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PackHintRequest.ProtoReflect.Descriptor instead.
 func (*PackHintRequest) Descriptor() ([]byte, []int) {
-	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{21}
+	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *PackHintRequest) GetStoreId() string {
@@ -1198,7 +1318,7 @@ type PackHintResponse struct {
 
 func (x *PackHintResponse) Reset() {
 	*x = PackHintResponse{}
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[22]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1210,7 +1330,7 @@ func (x *PackHintResponse) String() string {
 func (*PackHintResponse) ProtoMessage() {}
 
 func (x *PackHintResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[22]
+	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1223,7 +1343,7 @@ func (x *PackHintResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PackHintResponse.ProtoReflect.Descriptor instead.
 func (*PackHintResponse) Descriptor() ([]byte, []int) {
-	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{22}
+	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *PackHintResponse) GetAccepted() bool {
@@ -1254,6 +1374,14 @@ const file_proto_protovcs_v1_storeservice_proto_rawDesc = "" +
 	"\x06delete\x18\x05 \x01(\bR\x06delete\x12\x14\n" +
 	"\x05force\x18\x06 \x01(\bR\x05force\"a\n" +
 	"\x11UpdateRefResponse\x12\x18\n" +
+	"\aupdated\x18\x01 \x01(\bR\aupdated\x122\n" +
+	"\acurrent\x18\x02 \x01(\v2\x18.nextgui.protovcs.v1.RefR\acurrent\"\xa7\x01\n" +
+	"\x1aSetBranchPolicyDataRequest\x12\x19\n" +
+	"\bstore_id\x18\x01 \x01(\tR\astoreId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\fR\x04name\x12,\n" +
+	"\x12expected_cas_token\x18\x03 \x01(\tR\x10expectedCasToken\x12,\n" +
+	"\x12branch_policy_data\x18\x04 \x01(\fR\x10branchPolicyData\"k\n" +
+	"\x1bSetBranchPolicyDataResponse\x12\x18\n" +
 	"\aupdated\x18\x01 \x01(\bR\aupdated\x122\n" +
 	"\acurrent\x18\x02 \x01(\v2\x18.nextgui.protovcs.v1.RefR\acurrent\"X\n" +
 	"\x11GetCommitsRequest\x12\x19\n" +
@@ -1308,11 +1436,12 @@ const file_proto_protovcs_v1_storeservice_proto_rawDesc = "" +
 	"\x06commit\x18\x02 \x01(\fR\x06commit\x12\x1b\n" +
 	"\tchunk_ids\x18\x03 \x03(\fR\bchunkIds\".\n" +
 	"\x10PackHintResponse\x12\x1a\n" +
-	"\baccepted\x18\x01 \x01(\bR\baccepted2\x95\b\n" +
+	"\baccepted\x18\x01 \x01(\bR\baccepted2\x8f\t\n" +
 	"\fStoreService\x12W\n" +
 	"\bListRefs\x12$.nextgui.protovcs.v1.ListRefsRequest\x1a%.nextgui.protovcs.v1.ListRefsResponse\x12\\\n" +
 	"\tWatchRefs\x12%.nextgui.protovcs.v1.WatchRefsRequest\x1a&.nextgui.protovcs.v1.WatchRefsResponse0\x01\x12Z\n" +
-	"\tUpdateRef\x12%.nextgui.protovcs.v1.UpdateRefRequest\x1a&.nextgui.protovcs.v1.UpdateRefResponse\x12]\n" +
+	"\tUpdateRef\x12%.nextgui.protovcs.v1.UpdateRefRequest\x1a&.nextgui.protovcs.v1.UpdateRefResponse\x12x\n" +
+	"\x13SetBranchPolicyData\x12/.nextgui.protovcs.v1.SetBranchPolicyDataRequest\x1a0.nextgui.protovcs.v1.SetBranchPolicyDataResponse\x12]\n" +
 	"\n" +
 	"GetCommits\x12&.nextgui.protovcs.v1.GetCommitsRequest\x1a'.nextgui.protovcs.v1.GetCommitsResponse\x12Z\n" +
 	"\tPutCommit\x12%.nextgui.protovcs.v1.PutCommitRequest\x1a&.nextgui.protovcs.v1.PutCommitResponse\x12i\n" +
@@ -1336,68 +1465,73 @@ func file_proto_protovcs_v1_storeservice_proto_rawDescGZIP() []byte {
 	return file_proto_protovcs_v1_storeservice_proto_rawDescData
 }
 
-var file_proto_protovcs_v1_storeservice_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
+var file_proto_protovcs_v1_storeservice_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
 var file_proto_protovcs_v1_storeservice_proto_goTypes = []any{
-	(*ListRefsRequest)(nil),        // 0: nextgui.protovcs.v1.ListRefsRequest
-	(*ListRefsResponse)(nil),       // 1: nextgui.protovcs.v1.ListRefsResponse
-	(*WatchRefsRequest)(nil),       // 2: nextgui.protovcs.v1.WatchRefsRequest
-	(*WatchRefsResponse)(nil),      // 3: nextgui.protovcs.v1.WatchRefsResponse
-	(*UpdateRefRequest)(nil),       // 4: nextgui.protovcs.v1.UpdateRefRequest
-	(*UpdateRefResponse)(nil),      // 5: nextgui.protovcs.v1.UpdateRefResponse
-	(*GetCommitsRequest)(nil),      // 6: nextgui.protovcs.v1.GetCommitsRequest
-	(*GetCommitsResponse)(nil),     // 7: nextgui.protovcs.v1.GetCommitsResponse
-	(*PutCommitRequest)(nil),       // 8: nextgui.protovcs.v1.PutCommitRequest
-	(*PutCommitResponse)(nil),      // 9: nextgui.protovcs.v1.PutCommitResponse
-	(*MissingBetweenRequest)(nil),  // 10: nextgui.protovcs.v1.MissingBetweenRequest
-	(*MissingBetweenResponse)(nil), // 11: nextgui.protovcs.v1.MissingBetweenResponse
-	(*BeginWriteRequest)(nil),      // 12: nextgui.protovcs.v1.BeginWriteRequest
-	(*BeginWriteResponse)(nil),     // 13: nextgui.protovcs.v1.BeginWriteResponse
-	(*HasChunksRequest)(nil),       // 14: nextgui.protovcs.v1.HasChunksRequest
-	(*HasChunksResponse)(nil),      // 15: nextgui.protovcs.v1.HasChunksResponse
-	(*PutChunksRequest)(nil),       // 16: nextgui.protovcs.v1.PutChunksRequest
-	(*SealedChunk)(nil),            // 17: nextgui.protovcs.v1.SealedChunk
-	(*PutChunksResponse)(nil),      // 18: nextgui.protovcs.v1.PutChunksResponse
-	(*GetChunksRequest)(nil),       // 19: nextgui.protovcs.v1.GetChunksRequest
-	(*GetChunksResponse)(nil),      // 20: nextgui.protovcs.v1.GetChunksResponse
-	(*PackHintRequest)(nil),        // 21: nextgui.protovcs.v1.PackHintRequest
-	(*PackHintResponse)(nil),       // 22: nextgui.protovcs.v1.PackHintResponse
-	(*Ref)(nil),                    // 23: nextgui.protovcs.v1.Ref
-	(*Commit)(nil),                 // 24: nextgui.protovcs.v1.Commit
+	(*ListRefsRequest)(nil),             // 0: nextgui.protovcs.v1.ListRefsRequest
+	(*ListRefsResponse)(nil),            // 1: nextgui.protovcs.v1.ListRefsResponse
+	(*WatchRefsRequest)(nil),            // 2: nextgui.protovcs.v1.WatchRefsRequest
+	(*WatchRefsResponse)(nil),           // 3: nextgui.protovcs.v1.WatchRefsResponse
+	(*UpdateRefRequest)(nil),            // 4: nextgui.protovcs.v1.UpdateRefRequest
+	(*UpdateRefResponse)(nil),           // 5: nextgui.protovcs.v1.UpdateRefResponse
+	(*SetBranchPolicyDataRequest)(nil),  // 6: nextgui.protovcs.v1.SetBranchPolicyDataRequest
+	(*SetBranchPolicyDataResponse)(nil), // 7: nextgui.protovcs.v1.SetBranchPolicyDataResponse
+	(*GetCommitsRequest)(nil),           // 8: nextgui.protovcs.v1.GetCommitsRequest
+	(*GetCommitsResponse)(nil),          // 9: nextgui.protovcs.v1.GetCommitsResponse
+	(*PutCommitRequest)(nil),            // 10: nextgui.protovcs.v1.PutCommitRequest
+	(*PutCommitResponse)(nil),           // 11: nextgui.protovcs.v1.PutCommitResponse
+	(*MissingBetweenRequest)(nil),       // 12: nextgui.protovcs.v1.MissingBetweenRequest
+	(*MissingBetweenResponse)(nil),      // 13: nextgui.protovcs.v1.MissingBetweenResponse
+	(*BeginWriteRequest)(nil),           // 14: nextgui.protovcs.v1.BeginWriteRequest
+	(*BeginWriteResponse)(nil),          // 15: nextgui.protovcs.v1.BeginWriteResponse
+	(*HasChunksRequest)(nil),            // 16: nextgui.protovcs.v1.HasChunksRequest
+	(*HasChunksResponse)(nil),           // 17: nextgui.protovcs.v1.HasChunksResponse
+	(*PutChunksRequest)(nil),            // 18: nextgui.protovcs.v1.PutChunksRequest
+	(*SealedChunk)(nil),                 // 19: nextgui.protovcs.v1.SealedChunk
+	(*PutChunksResponse)(nil),           // 20: nextgui.protovcs.v1.PutChunksResponse
+	(*GetChunksRequest)(nil),            // 21: nextgui.protovcs.v1.GetChunksRequest
+	(*GetChunksResponse)(nil),           // 22: nextgui.protovcs.v1.GetChunksResponse
+	(*PackHintRequest)(nil),             // 23: nextgui.protovcs.v1.PackHintRequest
+	(*PackHintResponse)(nil),            // 24: nextgui.protovcs.v1.PackHintResponse
+	(*Ref)(nil),                         // 25: nextgui.protovcs.v1.Ref
+	(*Commit)(nil),                      // 26: nextgui.protovcs.v1.Commit
 }
 var file_proto_protovcs_v1_storeservice_proto_depIdxs = []int32{
-	23, // 0: nextgui.protovcs.v1.ListRefsResponse.refs:type_name -> nextgui.protovcs.v1.Ref
-	23, // 1: nextgui.protovcs.v1.WatchRefsResponse.refs:type_name -> nextgui.protovcs.v1.Ref
-	23, // 2: nextgui.protovcs.v1.UpdateRefResponse.current:type_name -> nextgui.protovcs.v1.Ref
-	24, // 3: nextgui.protovcs.v1.GetCommitsResponse.commits:type_name -> nextgui.protovcs.v1.Commit
-	24, // 4: nextgui.protovcs.v1.PutCommitRequest.commit:type_name -> nextgui.protovcs.v1.Commit
-	17, // 5: nextgui.protovcs.v1.PutChunksRequest.chunks:type_name -> nextgui.protovcs.v1.SealedChunk
-	0,  // 6: nextgui.protovcs.v1.StoreService.ListRefs:input_type -> nextgui.protovcs.v1.ListRefsRequest
-	2,  // 7: nextgui.protovcs.v1.StoreService.WatchRefs:input_type -> nextgui.protovcs.v1.WatchRefsRequest
-	4,  // 8: nextgui.protovcs.v1.StoreService.UpdateRef:input_type -> nextgui.protovcs.v1.UpdateRefRequest
-	6,  // 9: nextgui.protovcs.v1.StoreService.GetCommits:input_type -> nextgui.protovcs.v1.GetCommitsRequest
-	8,  // 10: nextgui.protovcs.v1.StoreService.PutCommit:input_type -> nextgui.protovcs.v1.PutCommitRequest
-	10, // 11: nextgui.protovcs.v1.StoreService.MissingBetween:input_type -> nextgui.protovcs.v1.MissingBetweenRequest
-	12, // 12: nextgui.protovcs.v1.StoreService.BeginWrite:input_type -> nextgui.protovcs.v1.BeginWriteRequest
-	14, // 13: nextgui.protovcs.v1.StoreService.HasChunks:input_type -> nextgui.protovcs.v1.HasChunksRequest
-	16, // 14: nextgui.protovcs.v1.StoreService.PutChunks:input_type -> nextgui.protovcs.v1.PutChunksRequest
-	19, // 15: nextgui.protovcs.v1.StoreService.GetChunks:input_type -> nextgui.protovcs.v1.GetChunksRequest
-	21, // 16: nextgui.protovcs.v1.StoreService.PackHint:input_type -> nextgui.protovcs.v1.PackHintRequest
-	1,  // 17: nextgui.protovcs.v1.StoreService.ListRefs:output_type -> nextgui.protovcs.v1.ListRefsResponse
-	3,  // 18: nextgui.protovcs.v1.StoreService.WatchRefs:output_type -> nextgui.protovcs.v1.WatchRefsResponse
-	5,  // 19: nextgui.protovcs.v1.StoreService.UpdateRef:output_type -> nextgui.protovcs.v1.UpdateRefResponse
-	7,  // 20: nextgui.protovcs.v1.StoreService.GetCommits:output_type -> nextgui.protovcs.v1.GetCommitsResponse
-	9,  // 21: nextgui.protovcs.v1.StoreService.PutCommit:output_type -> nextgui.protovcs.v1.PutCommitResponse
-	11, // 22: nextgui.protovcs.v1.StoreService.MissingBetween:output_type -> nextgui.protovcs.v1.MissingBetweenResponse
-	13, // 23: nextgui.protovcs.v1.StoreService.BeginWrite:output_type -> nextgui.protovcs.v1.BeginWriteResponse
-	15, // 24: nextgui.protovcs.v1.StoreService.HasChunks:output_type -> nextgui.protovcs.v1.HasChunksResponse
-	18, // 25: nextgui.protovcs.v1.StoreService.PutChunks:output_type -> nextgui.protovcs.v1.PutChunksResponse
-	20, // 26: nextgui.protovcs.v1.StoreService.GetChunks:output_type -> nextgui.protovcs.v1.GetChunksResponse
-	22, // 27: nextgui.protovcs.v1.StoreService.PackHint:output_type -> nextgui.protovcs.v1.PackHintResponse
-	17, // [17:28] is the sub-list for method output_type
-	6,  // [6:17] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	25, // 0: nextgui.protovcs.v1.ListRefsResponse.refs:type_name -> nextgui.protovcs.v1.Ref
+	25, // 1: nextgui.protovcs.v1.WatchRefsResponse.refs:type_name -> nextgui.protovcs.v1.Ref
+	25, // 2: nextgui.protovcs.v1.UpdateRefResponse.current:type_name -> nextgui.protovcs.v1.Ref
+	25, // 3: nextgui.protovcs.v1.SetBranchPolicyDataResponse.current:type_name -> nextgui.protovcs.v1.Ref
+	26, // 4: nextgui.protovcs.v1.GetCommitsResponse.commits:type_name -> nextgui.protovcs.v1.Commit
+	26, // 5: nextgui.protovcs.v1.PutCommitRequest.commit:type_name -> nextgui.protovcs.v1.Commit
+	19, // 6: nextgui.protovcs.v1.PutChunksRequest.chunks:type_name -> nextgui.protovcs.v1.SealedChunk
+	0,  // 7: nextgui.protovcs.v1.StoreService.ListRefs:input_type -> nextgui.protovcs.v1.ListRefsRequest
+	2,  // 8: nextgui.protovcs.v1.StoreService.WatchRefs:input_type -> nextgui.protovcs.v1.WatchRefsRequest
+	4,  // 9: nextgui.protovcs.v1.StoreService.UpdateRef:input_type -> nextgui.protovcs.v1.UpdateRefRequest
+	6,  // 10: nextgui.protovcs.v1.StoreService.SetBranchPolicyData:input_type -> nextgui.protovcs.v1.SetBranchPolicyDataRequest
+	8,  // 11: nextgui.protovcs.v1.StoreService.GetCommits:input_type -> nextgui.protovcs.v1.GetCommitsRequest
+	10, // 12: nextgui.protovcs.v1.StoreService.PutCommit:input_type -> nextgui.protovcs.v1.PutCommitRequest
+	12, // 13: nextgui.protovcs.v1.StoreService.MissingBetween:input_type -> nextgui.protovcs.v1.MissingBetweenRequest
+	14, // 14: nextgui.protovcs.v1.StoreService.BeginWrite:input_type -> nextgui.protovcs.v1.BeginWriteRequest
+	16, // 15: nextgui.protovcs.v1.StoreService.HasChunks:input_type -> nextgui.protovcs.v1.HasChunksRequest
+	18, // 16: nextgui.protovcs.v1.StoreService.PutChunks:input_type -> nextgui.protovcs.v1.PutChunksRequest
+	21, // 17: nextgui.protovcs.v1.StoreService.GetChunks:input_type -> nextgui.protovcs.v1.GetChunksRequest
+	23, // 18: nextgui.protovcs.v1.StoreService.PackHint:input_type -> nextgui.protovcs.v1.PackHintRequest
+	1,  // 19: nextgui.protovcs.v1.StoreService.ListRefs:output_type -> nextgui.protovcs.v1.ListRefsResponse
+	3,  // 20: nextgui.protovcs.v1.StoreService.WatchRefs:output_type -> nextgui.protovcs.v1.WatchRefsResponse
+	5,  // 21: nextgui.protovcs.v1.StoreService.UpdateRef:output_type -> nextgui.protovcs.v1.UpdateRefResponse
+	7,  // 22: nextgui.protovcs.v1.StoreService.SetBranchPolicyData:output_type -> nextgui.protovcs.v1.SetBranchPolicyDataResponse
+	9,  // 23: nextgui.protovcs.v1.StoreService.GetCommits:output_type -> nextgui.protovcs.v1.GetCommitsResponse
+	11, // 24: nextgui.protovcs.v1.StoreService.PutCommit:output_type -> nextgui.protovcs.v1.PutCommitResponse
+	13, // 25: nextgui.protovcs.v1.StoreService.MissingBetween:output_type -> nextgui.protovcs.v1.MissingBetweenResponse
+	15, // 26: nextgui.protovcs.v1.StoreService.BeginWrite:output_type -> nextgui.protovcs.v1.BeginWriteResponse
+	17, // 27: nextgui.protovcs.v1.StoreService.HasChunks:output_type -> nextgui.protovcs.v1.HasChunksResponse
+	20, // 28: nextgui.protovcs.v1.StoreService.PutChunks:output_type -> nextgui.protovcs.v1.PutChunksResponse
+	22, // 29: nextgui.protovcs.v1.StoreService.GetChunks:output_type -> nextgui.protovcs.v1.GetChunksResponse
+	24, // 30: nextgui.protovcs.v1.StoreService.PackHint:output_type -> nextgui.protovcs.v1.PackHintResponse
+	19, // [19:31] is the sub-list for method output_type
+	7,  // [7:19] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_proto_protovcs_v1_storeservice_proto_init() }
@@ -1412,7 +1546,7 @@ func file_proto_protovcs_v1_storeservice_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_protovcs_v1_storeservice_proto_rawDesc), len(file_proto_protovcs_v1_storeservice_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   23,
+			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

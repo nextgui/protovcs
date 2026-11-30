@@ -356,8 +356,12 @@ accepts any level at or above its own. Each method's level is set in
 | Level | Methods |
 |---|---|
 | read | `ListRefs`, `WatchRefs`, `GetCommits`, `MissingBetween`, `HasChunks`, `GetChunks`, `GetUsage` |
-| write | `UpdateRef`, `PutCommit`, `BeginWrite`, `PutChunks`, `PackHint` |
+| write | `UpdateRef`, `SetBranchPolicyData`, `PutCommit`, `BeginWrite`, `PutChunks`, `PackHint` |
 | admin | `CreateStore`, `GetStore`, `SetQuota`, `DeleteStore`, `RestoreStore`, `TriggerMaintenance` |
+
+A server can also run a branch policy, which decides which write tokens may
+change which branches. [branch-policies.md](branch-policies.md) describes
+this.
 
 A method missing from the table is refused to everyone. `SetQuota` is admin, so
 a deployment that gives users admin tokens lets them raise their own limits.

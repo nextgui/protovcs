@@ -35,6 +35,11 @@ pub enum ErrorKind {
     WentBackwards,
     /// An operation needs a key and the store has none.
     NoKey,
+    /// The server's branch policy refuses a change to a branch: a create, a
+    /// move, a delete, or new policy data.
+    BranchRefused,
+    /// The transport cannot set branch policy data.
+    NoBranchPolicy,
     /// The server ended a call because the store token it was made with
     /// expired. The caller gets a new token and tries again.
     TokenExpired,
@@ -67,6 +72,8 @@ impl ErrorKind {
                 "protovcs: the server offered an older version than one already seen"
             }
             Self::NoKey => "protovcs: this store was opened without a key",
+            Self::BranchRefused => "protovcs: the branch policy refuses this",
+            Self::NoBranchPolicy => "protovcs: this transport cannot set branch policy data",
             Self::TokenExpired => "protovcs: the store token expired",
             Self::Transport | Self::Invalid => return None,
         })

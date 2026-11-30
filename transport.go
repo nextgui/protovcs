@@ -46,6 +46,11 @@ type RefState struct {
 	// What a writer must return to move this ref. The only place in protovcs
 	// where two writers can conflict.
 	CASToken string
+
+	// PolicyData is what the server's branch policy keeps about this branch,
+	// such as which grant owns it. Opaque to protovcs. Changing it changes
+	// CASToken, so SameRefs needs no separate comparison.
+	PolicyData []byte
 }
 
 // SameRefs reports whether two ref sets describe the same branches at the same
@@ -83,6 +88,19 @@ func sortedRefs(in []RefState) []RefState {
 type SealedChunk struct {
 	ID     ChunkID
 	Sealed []byte
+}
+
+// BranchPolicyWriter is a [Transport] that can replace a branch's policy data
+// without moving it. [Branch.SetPolicyData] uses it.
+//
+// Separate from Transport so that a transport written before branch policies
+// existed still satisfies Transport.
+type BranchPolicyWriter interface {
+	// SetBranchPolicyData replaces the policy data of branch name, under
+	// compare-and-swap against expected, and returns the ref as it now is. It
+	// returns [ErrRaceLost] when the ref changed since expected was read, and
+	// [ErrBranchRefused] when the server's branch policy refuses.
+	SetBranchPolicyData(ctx context.Context, name []byte, expected string, data []byte) (RefState, error)
 }
 
 // Transport is how a client reaches a store.

@@ -321,6 +321,12 @@ message Ref {
   // state in a store, and therefore the only place concurrency has to be
   // resolved.
   string cas_token = 3;
+
+  // What the server's branch policy keeps about this branch, such as which
+  // grant owns it. Opaque to protovcs, written in the same compare-and-swap as
+  // the commit, and covered by cas_token. Empty under the default policy. See
+  // docs/branch-policies.md.
+  bytes branch_policy_data = 4;
 }
 
 // PackHintRecord is the latest pack hint a store received.

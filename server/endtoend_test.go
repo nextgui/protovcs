@@ -21,6 +21,13 @@ import (
 
 func clientStore(t *testing.T, s *server.Server) *protovcs.Store {
 	t.Helper()
+	return clientStoreOver(t, s.Transport(storeID))
+}
+
+// clientStoreOver is clientStore over a given transport, with the same key, so
+// two of them name branches identically.
+func clientStoreOver(t *testing.T, tr protovcs.Transport) *protovcs.Store {
+	t.Helper()
 
 	l := &pb.Layout{
 		Name:          "teststore",
@@ -50,7 +57,7 @@ func clientStore(t *testing.T, s *server.Server) *protovcs.Store {
 	}
 
 	store, err := protovcs.NewBuilder().
-		WithTransport(s.Transport(storeID)).
+		WithTransport(tr).
 		WithSealer(sealer).
 		WithLayout(c).
 		Build()
