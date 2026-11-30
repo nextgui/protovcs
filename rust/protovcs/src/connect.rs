@@ -151,9 +151,9 @@ fn update_ref_error(e: ConnectError) -> Error {
     protected_ref_error(e)
 }
 
-/// PermissionDenied whose message carries the server's protected branch text
-/// is [`ErrorKind::ProtectedRef`]. A token for another store, or a read token,
-/// also gets PermissionDenied, with another message.
+/// `PermissionDenied` whose message carries the server's protected branch
+/// text is [`ErrorKind::ProtectedRef`]. A token for another store, or a read
+/// token, also gets `PermissionDenied`, with another message.
 fn protected_ref_error(e: ConnectError) -> Error {
     let msg = e.message.clone().unwrap_or_default();
     if e.code == ErrorCode::PermissionDenied && msg.contains("protovcs: that branch is protected") {
