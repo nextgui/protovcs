@@ -436,48 +436,6 @@ impl Store {
         &self.inner.sealer
     }
 
-    /// Asks the server to protect the named branches, so that only a token
-    /// carrying the protected refs claim can move, create or delete them.
-    ///
-    /// The server stores the keyed hash of each name, the same bytes this
-    /// client sends when it moves the branch, and never sees a name. A branch
-    /// need not exist yet, and protecting one twice is not an error.
-    ///
-    /// # Errors
-    ///
-    /// [`ErrorKind::ProtectedRef`] when the token lacks the claim, and
-    /// [`ErrorKind::NoRefProtection`] when the transport cannot do this.
-    pub async fn protect_branches(&self, names: &[&str]) -> Result<()> {
-        let refs = self.ref_names(names);
-        self.inner
-            .transport
-            .protect_refs(&refs, &[])
-            .await
-            .map(|_| ())
-    }
-
-    /// Undoes [`Store::protect_branches`]. A branch that is not protected is
-    /// ignored.
-    ///
-    /// # Errors
-    ///
-    /// As [`Store::protect_branches`].
-    pub async fn unprotect_branches(&self, names: &[&str]) -> Result<()> {
-        let refs = self.ref_names(names);
-        self.inner
-            .transport
-            .protect_refs(&[], &refs)
-            .await
-            .map(|_| ())
-    }
-
-    fn ref_names(&self, names: &[&str]) -> Vec<Vec<u8>> {
-        names
-            .iter()
-            .map(|n| self.inner.sealer.ref_name(n))
-            .collect()
-    }
-
     /// A handle on one branch. It does not check that the branch exists.
     pub fn branch(&self, name: &str) -> Branch {
         Branch {
@@ -1192,6 +1150,34 @@ impl Branch {
     /// The branch's readable name.
     pub fn name(&self) -> &str {
         &self.name
+    }
+
+    /// Replaces the branch's policy data without moving it, such as to lock
+    /// a proposal once it has been applied. `expected` is the CAS token of
+    /// the state the caller decided on, from [`Branch::head`], so the change
+    /// applies to that state or not at all. Returns the ref as it now is.
+    ///
+    /// # Errors
+    ///
+    /// [`ErrorKind::RaceLost`] when the branch changed since `expected` was
+    /// read, [`ErrorKind::BranchRefused`] when the server's branch policy
+    /// refuses, and [`ErrorKind::NoBranchPolicy`] when the transport cannot
+    /// set policy data.
+    pub async fn set_policy_data(&self, expected: &str, data: &[u8]) -> Result<RefState> {
+        if expected.is_empty() {
+            return Err(Error::new(
+                ErrorKind::Invalid,
+                format!(
+                    "protovcs: setting policy data on branch {} needs the CAS token of its head",
+                    self.name
+                ),
+            ));
+        }
+        self.store
+            .inner
+            .transport
+            .set_branch_policy_data(&self.ref_name, expected, data)
+            .await
     }
 
     /// The store this branch is in.

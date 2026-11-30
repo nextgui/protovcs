@@ -316,7 +316,22 @@ func (m *MemStorage) ListRefs(ctx context.Context, storeID string) ([]protovcs.R
 	return out, nil
 }
 
-func (m *MemStorage) UpdateRef(ctx context.Context, storeID string, name []byte, commit protovcs.CommitID, expected string, force bool) (protovcs.RefState, error) {
+func (m *MemStorage) GetRef(ctx context.Context, storeID string, name []byte) (protovcs.RefState, bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	st, err := m.state(storeID)
+	if err != nil {
+		return protovcs.RefState{}, false, err
+	}
+	r, ok := st.refs[string(name)]
+	if !ok {
+		return protovcs.RefState{}, false, nil
+	}
+	return *r, true, nil
+}
+
+func (m *MemStorage) UpdateRef(ctx context.Context, storeID string, name []byte, commit protovcs.CommitID, expected string, force bool, policyData []byte) (protovcs.RefState, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -355,6 +370,9 @@ func (m *MemStorage) UpdateRef(ctx context.Context, storeID string, name []byte,
 		Name:     append([]byte(nil), name...),
 		Commit:   commit,
 		CASToken: strconv.FormatUint(st.casSeq, 10),
+	}
+	if len(policyData) > 0 {
+		next.PolicyData = append([]byte(nil), policyData...)
 	}
 	st.refs[string(name)] = next
 	return *next, nil

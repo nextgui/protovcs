@@ -181,7 +181,7 @@ func orphanedChunk(t *testing.T) (*server.Server, *server.MemStorage, *time.Time
 	if err != nil {
 		t.Fatalf("PutCommit: %v", err)
 	}
-	state, err := s.UpdateRef(ctx, storeID, []byte("main"), first, "", false, server.AnyRef)
+	state, err := s.UpdateRef(ctx, storeID, []byte("main"), first, "", false, server.Caller{})
 	if err != nil {
 		t.Fatalf("UpdateRef: %v", err)
 	}
@@ -189,7 +189,7 @@ func orphanedChunk(t *testing.T) (*server.Server, *server.MemStorage, *time.Time
 	if err != nil {
 		t.Fatalf("PutCommit: %v", err)
 	}
-	if _, err := s.UpdateRef(ctx, storeID, []byte("main"), root, state.CASToken, true, server.AnyRef); err != nil {
+	if _, err := s.UpdateRef(ctx, storeID, []byte("main"), root, state.CASToken, true, server.Caller{}); err != nil {
 		t.Fatalf("UpdateRef: %v", err)
 	}
 

@@ -89,12 +89,12 @@ func TestABranchMovedDuringCollectionKeepsItsChunks(t *testing.T) {
 	x := chunk(1, 100)
 	c1 := writeCommit(t, s, 1, x)
 	main := []byte("main")
-	st, err := s.UpdateRef(ctx, storeID, main, c1, "", false, server.AnyRef)
+	st, err := s.UpdateRef(ctx, storeID, main, c1, "", false, server.Caller{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	c2 := writeCommit(t, s, 2, chunk(2, 100))
-	if _, err := s.UpdateRef(ctx, storeID, main, c2, st.CASToken, true, server.AnyRef); err != nil {
+	if _, err := s.UpdateRef(ctx, storeID, main, c2, st.CASToken, true, server.Caller{}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -106,7 +106,7 @@ func TestABranchMovedDuringCollectionKeepsItsChunks(t *testing.T) {
 	*now = now.Add(2 * time.Hour)
 	// After reachable() has run, somebody restores C1 onto a new branch.
 	h.onListChunks = func() {
-		if _, err := s.UpdateRef(ctx, storeID, []byte("restored"), c1, "", false, server.AnyRef); err != nil {
+		if _, err := s.UpdateRef(ctx, storeID, []byte("restored"), c1, "", false, server.Caller{}); err != nil {
 			t.Errorf("UpdateRef: %v", err)
 		}
 	}

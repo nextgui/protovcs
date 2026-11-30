@@ -14,6 +14,10 @@ pub struct RefState {
     pub commit: CommitId,
     /// What a writer must return to move it.
     pub cas_token: String,
+    /// What the server's branch policy keeps about this branch, such as
+    /// which grant owns it. Opaque to protovcs. Changing it changes
+    /// `cas_token`.
+    pub policy_data: Vec<u8>,
 }
 
 /// Whether two ref sets describe the same branches at the same commits, in
@@ -114,18 +118,20 @@ pub trait Transport: MaybeSend + MaybeSync {
     fn pack_hint<'a>(&'a self, commit: CommitId, ids: &'a [ChunkId])
     -> BoxFuture<'a, Result<bool>>;
 
-    /// Adds `protect` to the store's protected ref names, then removes
-    /// `unprotect`, and returns the list that results in byte order. Needs a
-    /// token carrying the protected refs claim, and reports
-    /// [`ErrorKind::ProtectedRef`] without one. A transport that cannot do
-    /// this keeps the default, which reports [`ErrorKind::NoRefProtection`].
-    fn protect_refs<'a>(
+    /// Replaces branch `name`'s policy data without moving it, under
+    /// compare-and-swap against `expected`, and returns the ref as it now is.
+    /// Reports [`ErrorKind::RaceLost`] when the ref changed and
+    /// [`ErrorKind::BranchRefused`] when the server's branch policy refuses.
+    /// A transport that cannot do this keeps the default, which reports
+    /// [`ErrorKind::NoBranchPolicy`].
+    fn set_branch_policy_data<'a>(
         &'a self,
-        protect: &'a [Vec<u8>],
-        unprotect: &'a [Vec<u8>],
-    ) -> BoxFuture<'a, Result<Vec<Vec<u8>>>> {
-        let _ = (protect, unprotect);
-        Box::pin(async { Err(Error::new(ErrorKind::NoRefProtection, "")) })
+        name: &'a [u8],
+        expected: &'a str,
+        data: &'a [u8],
+    ) -> BoxFuture<'a, Result<RefState>> {
+        let _ = (name, expected, data);
+        Box::pin(async { Err(Error::new(ErrorKind::NoBranchPolicy, "")) })
     }
 
     /// What the server is holding for the store. A transport with no server

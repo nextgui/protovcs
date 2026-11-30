@@ -21,55 +21,6 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type ProtectedRefs int32
-
-const (
-	ProtectedRefs_PROTECTED_REFS_UNSPECIFIED ProtectedRefs = 0
-	ProtectedRefs_PROTECTED_REFS_DENIED      ProtectedRefs = 1
-	ProtectedRefs_PROTECTED_REFS_ALLOWED     ProtectedRefs = 2
-)
-
-// Enum value maps for ProtectedRefs.
-var (
-	ProtectedRefs_name = map[int32]string{
-		0: "PROTECTED_REFS_UNSPECIFIED",
-		1: "PROTECTED_REFS_DENIED",
-		2: "PROTECTED_REFS_ALLOWED",
-	}
-	ProtectedRefs_value = map[string]int32{
-		"PROTECTED_REFS_UNSPECIFIED": 0,
-		"PROTECTED_REFS_DENIED":      1,
-		"PROTECTED_REFS_ALLOWED":     2,
-	}
-)
-
-func (x ProtectedRefs) Enum() *ProtectedRefs {
-	p := new(ProtectedRefs)
-	*p = x
-	return p
-}
-
-func (x ProtectedRefs) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (ProtectedRefs) Descriptor() protoreflect.EnumDescriptor {
-	return file_proto_protovcs_v1_token_proto_enumTypes[0].Descriptor()
-}
-
-func (ProtectedRefs) Type() protoreflect.EnumType {
-	return &file_proto_protovcs_v1_token_proto_enumTypes[0]
-}
-
-func (x ProtectedRefs) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use ProtectedRefs.Descriptor instead.
-func (ProtectedRefs) EnumDescriptor() ([]byte, []int) {
-	return file_proto_protovcs_v1_token_proto_rawDescGZIP(), []int{0}
-}
-
 type Access int32
 
 const (
@@ -106,11 +57,11 @@ func (x Access) String() string {
 }
 
 func (Access) Descriptor() protoreflect.EnumDescriptor {
-	return file_proto_protovcs_v1_token_proto_enumTypes[1].Descriptor()
+	return file_proto_protovcs_v1_token_proto_enumTypes[0].Descriptor()
 }
 
 func (Access) Type() protoreflect.EnumType {
-	return &file_proto_protovcs_v1_token_proto_enumTypes[1]
+	return &file_proto_protovcs_v1_token_proto_enumTypes[0]
 }
 
 func (x Access) Number() protoreflect.EnumNumber {
@@ -119,19 +70,19 @@ func (x Access) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Access.Descriptor instead.
 func (Access) EnumDescriptor() ([]byte, []int) {
-	return file_proto_protovcs_v1_token_proto_rawDescGZIP(), []int{1}
+	return file_proto_protovcs_v1_token_proto_rawDescGZIP(), []int{0}
 }
 
 type StoreToken struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	StoreId       string                 `protobuf:"bytes,1,opt,name=store_id,json=storeId,proto3" json:"store_id,omitempty"`
-	Access        Access                 `protobuf:"varint,2,opt,name=access,proto3,enum=nextgui.protovcs.v1.Access" json:"access,omitempty"`
-	ExpiresUnix   int64                  `protobuf:"varint,3,opt,name=expires_unix,json=expiresUnix,proto3" json:"expires_unix,omitempty"`
-	NotBeforeUnix int64                  `protobuf:"varint,4,opt,name=not_before_unix,json=notBeforeUnix,proto3" json:"not_before_unix,omitempty"`
-	Nonce         []byte                 `protobuf:"bytes,5,opt,name=nonce,proto3" json:"nonce,omitempty"`
-	ProtectedRefs ProtectedRefs          `protobuf:"varint,6,opt,name=protected_refs,json=protectedRefs,proto3,enum=nextgui.protovcs.v1.ProtectedRefs" json:"protected_refs,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	StoreId         string                 `protobuf:"bytes,1,opt,name=store_id,json=storeId,proto3" json:"store_id,omitempty"`
+	Access          Access                 `protobuf:"varint,2,opt,name=access,proto3,enum=nextgui.protovcs.v1.Access" json:"access,omitempty"`
+	ExpiresUnix     int64                  `protobuf:"varint,3,opt,name=expires_unix,json=expiresUnix,proto3" json:"expires_unix,omitempty"`
+	NotBeforeUnix   int64                  `protobuf:"varint,4,opt,name=not_before_unix,json=notBeforeUnix,proto3" json:"not_before_unix,omitempty"`
+	Nonce           []byte                 `protobuf:"bytes,5,opt,name=nonce,proto3" json:"nonce,omitempty"`
+	TokenPolicyData []byte                 `protobuf:"bytes,6,opt,name=token_policy_data,json=tokenPolicyData,proto3" json:"token_policy_data,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *StoreToken) Reset() {
@@ -199,30 +150,26 @@ func (x *StoreToken) GetNonce() []byte {
 	return nil
 }
 
-func (x *StoreToken) GetProtectedRefs() ProtectedRefs {
+func (x *StoreToken) GetTokenPolicyData() []byte {
 	if x != nil {
-		return x.ProtectedRefs
+		return x.TokenPolicyData
 	}
-	return ProtectedRefs_PROTECTED_REFS_UNSPECIFIED
+	return nil
 }
 
 var File_proto_protovcs_v1_token_proto protoreflect.FileDescriptor
 
 const file_proto_protovcs_v1_token_proto_rawDesc = "" +
 	"\n" +
-	"\x1dproto/protovcs/v1/token.proto\x12\x13nextgui.protovcs.v1\"\x88\x02\n" +
+	"\x1dproto/protovcs/v1/token.proto\x12\x13nextgui.protovcs.v1\"\xe9\x01\n" +
 	"\n" +
 	"StoreToken\x12\x19\n" +
 	"\bstore_id\x18\x01 \x01(\tR\astoreId\x123\n" +
 	"\x06access\x18\x02 \x01(\x0e2\x1b.nextgui.protovcs.v1.AccessR\x06access\x12!\n" +
 	"\fexpires_unix\x18\x03 \x01(\x03R\vexpiresUnix\x12&\n" +
 	"\x0fnot_before_unix\x18\x04 \x01(\x03R\rnotBeforeUnix\x12\x14\n" +
-	"\x05nonce\x18\x05 \x01(\fR\x05nonce\x12I\n" +
-	"\x0eprotected_refs\x18\x06 \x01(\x0e2\".nextgui.protovcs.v1.ProtectedRefsR\rprotectedRefs*f\n" +
-	"\rProtectedRefs\x12\x1e\n" +
-	"\x1aPROTECTED_REFS_UNSPECIFIED\x10\x00\x12\x19\n" +
-	"\x15PROTECTED_REFS_DENIED\x10\x01\x12\x1a\n" +
-	"\x16PROTECTED_REFS_ALLOWED\x10\x02*U\n" +
+	"\x05nonce\x18\x05 \x01(\fR\x05nonce\x12*\n" +
+	"\x11token_policy_data\x18\x06 \x01(\fR\x0ftokenPolicyData*U\n" +
 	"\x06Access\x12\x16\n" +
 	"\x12ACCESS_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vACCESS_READ\x10\x01\x12\x10\n" +
@@ -241,21 +188,19 @@ func file_proto_protovcs_v1_token_proto_rawDescGZIP() []byte {
 	return file_proto_protovcs_v1_token_proto_rawDescData
 }
 
-var file_proto_protovcs_v1_token_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_proto_protovcs_v1_token_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_proto_protovcs_v1_token_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_proto_protovcs_v1_token_proto_goTypes = []any{
-	(ProtectedRefs)(0), // 0: nextgui.protovcs.v1.ProtectedRefs
-	(Access)(0),        // 1: nextgui.protovcs.v1.Access
-	(*StoreToken)(nil), // 2: nextgui.protovcs.v1.StoreToken
+	(Access)(0),        // 0: nextgui.protovcs.v1.Access
+	(*StoreToken)(nil), // 1: nextgui.protovcs.v1.StoreToken
 }
 var file_proto_protovcs_v1_token_proto_depIdxs = []int32{
-	1, // 0: nextgui.protovcs.v1.StoreToken.access:type_name -> nextgui.protovcs.v1.Access
-	0, // 1: nextgui.protovcs.v1.StoreToken.protected_refs:type_name -> nextgui.protovcs.v1.ProtectedRefs
-	2, // [2:2] is the sub-list for method output_type
-	2, // [2:2] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	0, // 0: nextgui.protovcs.v1.StoreToken.access:type_name -> nextgui.protovcs.v1.Access
+	1, // [1:1] is the sub-list for method output_type
+	1, // [1:1] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_proto_protovcs_v1_token_proto_init() }
@@ -268,7 +213,7 @@ func file_proto_protovcs_v1_token_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_protovcs_v1_token_proto_rawDesc), len(file_proto_protovcs_v1_token_proto_rawDesc)),
-			NumEnums:      2,
+			NumEnums:      1,
 			NumMessages:   1,
 			NumExtensions: 0,
 			NumServices:   0,

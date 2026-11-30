@@ -35,7 +35,7 @@ func deletedStore(t *testing.T, retention time.Duration) (*server.Server, *serve
 	if err != nil {
 		t.Fatalf("PutCommit: %v", err)
 	}
-	if _, err := s.UpdateRef(ctx, storeID, []byte("main"), id, "", false, server.AnyRef); err != nil {
+	if _, err := s.UpdateRef(ctx, storeID, []byte("main"), id, "", false, server.Caller{}); err != nil {
 		t.Fatalf("UpdateRef: %v", err)
 	}
 

@@ -41,12 +41,12 @@ service StoreService {
   // duplicated or interrupted with no coordination.
   rpc UpdateRef(UpdateRefRequest) returns (UpdateRefResponse);
 
-  // ProtectRefs adds names to the store's protected branches, or removes them,
-  // and returns the list that results.
+  // SetBranchPolicyData replaces one branch's branch_policy_data without
+  // moving it, such as to lock a proposal once it has been applied.
   //
-  // Needs write access and a token carrying PROTECTED_REFS_ALLOWED, the same
-  // claim UpdateRef needs to change a protected branch.
-  rpc ProtectRefs(ProtectRefsRequest) returns (ProtectRefsResponse);
+  // Under compare-and-swap like UpdateRef, and decided by the server's branch
+  // policy, which may refuse it.
+  rpc SetBranchPolicyData(SetBranchPolicyDataRequest) returns (SetBranchPolicyDataResponse);
 
   // GetCommits walks back from a commit, at most depth records.
   //
@@ -182,23 +182,29 @@ message UpdateRefResponse {
   Ref current = 2;
 }
 
-// ProtectRefsRequest changes which branches are protected.
-message ProtectRefsRequest {
-  // Which store to change.
+// SetBranchPolicyDataRequest replaces one branch's policy data.
+message SetBranchPolicyDataRequest {
+  // Which store to write.
   string store_id = 1;
 
-  // Ref names to add. A name already protected is left as it is.
-  repeated bytes protect = 2;
+  // The branch, as in UpdateRefRequest.name.
+  bytes name = 2;
 
-  // Ref names to remove. A name not protected is ignored. Applied after
-  // protect, so a name in both ends up unprotected.
-  repeated bytes unprotect = 3;
+  // The token from the Ref this writer read. Required: the branch must exist,
+  // and the change applies only to the state the writer saw.
+  string expected_cas_token = 3;
+
+  // The new branch_policy_data. Opaque to protovcs.
+  bytes branch_policy_data = 4;
 }
 
-// ProtectRefsResponse is the protected list after the change.
-message ProtectRefsResponse {
-  // Every protected ref name, in byte order.
-  repeated bytes protected_refs = 1;
+// SetBranchPolicyDataResponse reports what happened, as UpdateRefResponse does.
+message SetBranchPolicyDataResponse {
+  // False when another writer changed the ref first.
+  bool updated = 1;
+
+  // What the ref holds now.
+  Ref current = 2;
 }
 
 // GetCommitsRequest walks history backwards from one commit.

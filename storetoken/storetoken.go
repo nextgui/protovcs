@@ -125,19 +125,15 @@ func (i *Issuer) PublicKey() []byte {
 // IssueOption changes what [Issuer.Issue] puts in a token.
 type IssueOption func(*pb.StoreToken)
 
-// WithProtectedRefs lets the token change the store's protected branches and
-// its list of them. See docs/protected-branches.md.
-//
-// For a person's own session. An agent, a command-line tool or a connected app
-// that should only propose changes gets a write token without it. Issue refuses
-// it on a token below [pb.Access_ACCESS_WRITE], where it would do nothing.
-func WithProtectedRefs() IssueOption {
-	return func(t *pb.StoreToken) { t.ProtectedRefs = pb.ProtectedRefs_PROTECTED_REFS_ALLOWED }
+// WithTokenPolicyData puts data for the server's branch policy in the token,
+// such as which grant the bearer acts for. protovcs does not read it; the
+// server's RefPolicy does. See docs/branch-policies.md.
+func WithTokenPolicyData(data []byte) IssueOption {
+	data = append([]byte(nil), data...)
+	return func(t *pb.StoreToken) { t.TokenPolicyData = data }
 }
 
 // Issue returns a token allowing access to one store for a bounded time.
-//
-// Without [WithProtectedRefs] the token carries PROTECTED_REFS_DENIED.
 func (i *Issuer) Issue(storeID string, access pb.Access, lifetime time.Duration, opts ...IssueOption) (string, error) {
 	if storeID == "" {
 		return "", fmt.Errorf("storetoken: a token needs a store id")
@@ -163,13 +159,9 @@ func (i *Issuer) Issue(storeID string, access pb.Access, lifetime time.Duration,
 		NotBeforeUnix: now.Add(-time.Minute).Unix(),
 		ExpiresUnix:   now.Add(lifetime).Unix(),
 		Nonce:         nonce,
-		ProtectedRefs: pb.ProtectedRefs_PROTECTED_REFS_DENIED,
 	}
 	for _, opt := range opts {
 		opt(claim)
-	}
-	if claim.GetProtectedRefs() == pb.ProtectedRefs_PROTECTED_REFS_ALLOWED && access < pb.Access_ACCESS_WRITE {
-		return "", fmt.Errorf("storetoken: protected refs need write access; this token is %v", access)
 	}
 
 	// Deterministic marshalling is not enough here: a verifier reads the bytes
@@ -207,11 +199,10 @@ type Claims struct {
 	StoreID string
 	Access  pb.Access
 
-	// ProtectedRefs is whether the bearer may change the store's protected
-	// branches. A token minted before the field existed carries
-	// PROTECTED_REFS_UNSPECIFIED, which [Claims.MayChangeProtectedRefs] treats
-	// as denied.
-	ProtectedRefs pb.ProtectedRefs
+	// TokenPolicyData is what the issuer told the server's branch policy about
+	// the bearer. Empty on a token minted without [WithTokenPolicyData],
+	// including every token minted before the field existed.
+	TokenPolicyData []byte
 
 	NotBefore time.Time
 	Expires   time.Time
@@ -264,19 +255,12 @@ func (v *Verifier) Verify(token string) (Claims, error) {
 	}
 
 	return Claims{
-		StoreID:       claim.GetStoreId(),
-		Access:        claim.GetAccess(),
-		ProtectedRefs: claim.GetProtectedRefs(),
-		NotBefore:     notBefore,
-		Expires:       expires,
+		StoreID:         claim.GetStoreId(),
+		Access:          claim.GetAccess(),
+		TokenPolicyData: claim.GetTokenPolicyData(),
+		NotBefore:       notBefore,
+		Expires:         expires,
 	}, nil
-}
-
-// MayChangeProtectedRefs reports whether these claims allow changing a
-// protected branch or the list of them. Only PROTECTED_REFS_ALLOWED does, and
-// only with write access or above.
-func (c Claims) MayChangeProtectedRefs() bool {
-	return c.ProtectedRefs == pb.ProtectedRefs_PROTECTED_REFS_ALLOWED && c.Access >= pb.Access_ACCESS_WRITE
 }
 
 // Allows reports whether these claims cover a request against storeID needing

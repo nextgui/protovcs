@@ -169,22 +169,22 @@ func NewStoreHandler(store *Store, auth Authenticator) *StoreHandler {
 // destroys work, so levels are per method. PackHint needs write because a hint
 // makes the server copy bytes, which costs the store something.
 //
-// UpdateRef and ProtectRefs also check the protected refs claim, inside the
-// server, because only the server holds the store's protected list. The level
-// here is what they need before that check.
+// UpdateRef and SetBranchPolicyData are also decided by the server's branch
+// policy, which needs the store's and the branch's policy data and so runs
+// inside the server. The level here is what they need before it is asked.
 var StoreAccess = map[string]pb.Access{
-	"ListRefs":       pb.Access_ACCESS_READ,
-	"WatchRefs":      pb.Access_ACCESS_READ,
-	"GetCommits":     pb.Access_ACCESS_READ,
-	"MissingBetween": pb.Access_ACCESS_READ,
-	"HasChunks":      pb.Access_ACCESS_READ,
-	"GetChunks":      pb.Access_ACCESS_READ,
-	"UpdateRef":      pb.Access_ACCESS_WRITE,
-	"ProtectRefs":    pb.Access_ACCESS_WRITE,
-	"PutCommit":      pb.Access_ACCESS_WRITE,
-	"BeginWrite":     pb.Access_ACCESS_WRITE,
-	"PutChunks":      pb.Access_ACCESS_WRITE,
-	"PackHint":       pb.Access_ACCESS_WRITE,
+	"ListRefs":            pb.Access_ACCESS_READ,
+	"WatchRefs":           pb.Access_ACCESS_READ,
+	"GetCommits":          pb.Access_ACCESS_READ,
+	"MissingBetween":      pb.Access_ACCESS_READ,
+	"HasChunks":           pb.Access_ACCESS_READ,
+	"GetChunks":           pb.Access_ACCESS_READ,
+	"UpdateRef":           pb.Access_ACCESS_WRITE,
+	"SetBranchPolicyData": pb.Access_ACCESS_WRITE,
+	"PutCommit":           pb.Access_ACCESS_WRITE,
+	"BeginWrite":          pb.Access_ACCESS_WRITE,
+	"PutChunks":           pb.Access_ACCESS_WRITE,
+	"PackHint":            pb.Access_ACCESS_WRITE,
 }
 
 // allow checks a request against the access its method needs, and returns the
@@ -251,8 +251,8 @@ func (h *StoreHandler) UpdateRef(ctx context.Context, req *connect.Request[pb.Up
 	return withClaims(h, ctx, req, req.Msg.GetStoreId(), h.store.UpdateRef)
 }
 
-func (h *StoreHandler) ProtectRefs(ctx context.Context, req *connect.Request[pb.ProtectRefsRequest]) (*connect.Response[pb.ProtectRefsResponse], error) {
-	return withClaims(h, ctx, req, req.Msg.GetStoreId(), h.store.ProtectRefs)
+func (h *StoreHandler) SetBranchPolicyData(ctx context.Context, req *connect.Request[pb.SetBranchPolicyDataRequest]) (*connect.Response[pb.SetBranchPolicyDataResponse], error) {
+	return withClaims(h, ctx, req, req.Msg.GetStoreId(), h.store.SetBranchPolicyData)
 }
 
 func (h *StoreHandler) GetCommits(ctx context.Context, req *connect.Request[pb.GetCommitsRequest]) (*connect.Response[pb.GetCommitsResponse], error) {

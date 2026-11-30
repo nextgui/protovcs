@@ -15,23 +15,23 @@ import (
 // network in the way. A test that only ever runs against a permissive fake
 // proves nothing about production.
 //
-// It acts with [AnyRef], as the host itself does. [Server.TransportAs] gives a
-// test a client with less.
+// Its caller carries no token policy data. [Server.TransportAs] gives a test a
+// caller with some.
 func (s *Server) Transport(storeID string) protovcs.Transport {
-	return s.TransportAs(storeID, AnyRef)
+	return s.TransportAs(storeID, Caller{})
 }
 
-// TransportAs is [Server.Transport] for a caller with the given authority over
-// protected branches, such as a test standing in for a token without the
-// protected refs claim.
-func (s *Server) TransportAs(storeID string, authority RefAuthority) protovcs.Transport {
-	return &directTransport{server: s, storeID: storeID, authority: authority}
+// TransportAs is [Server.Transport] for the given caller, such as a test
+// standing in for a token whose policy data limits which branches it may
+// change.
+func (s *Server) TransportAs(storeID string, caller Caller) protovcs.Transport {
+	return &directTransport{server: s, storeID: storeID, caller: caller}
 }
 
 type directTransport struct {
-	server    *Server
-	storeID   string
-	authority RefAuthority
+	server  *Server
+	storeID string
+	caller  Caller
 }
 
 func (t *directTransport) ListRefs(ctx context.Context) ([]protovcs.RefState, error) {
@@ -43,7 +43,7 @@ func (t *directTransport) WatchRefs(ctx context.Context, deliver func([]protovcs
 }
 
 func (t *directTransport) UpdateRef(ctx context.Context, name []byte, commit protovcs.CommitID, expected string, force bool) (protovcs.RefState, error) {
-	return t.server.UpdateRef(ctx, t.storeID, name, commit, expected, force, t.authority)
+	return t.server.UpdateRef(ctx, t.storeID, name, commit, expected, force, t.caller)
 }
 
 func (t *directTransport) GetCommits(ctx context.Context, from protovcs.CommitID, depth uint32) ([]*pb.Commit, error) {
@@ -82,6 +82,6 @@ func (t *directTransport) PackHint(ctx context.Context, commit protovcs.CommitID
 	return t.server.PackHint(ctx, t.storeID, commit, ids)
 }
 
-func (t *directTransport) ProtectRefs(ctx context.Context, protect, unprotect [][]byte) ([][]byte, error) {
-	return t.server.ProtectRefs(ctx, t.storeID, t.authority, protect, unprotect)
+func (t *directTransport) SetBranchPolicyData(ctx context.Context, name []byte, expected string, data []byte) (protovcs.RefState, error) {
+	return t.server.SetBranchPolicyData(ctx, t.storeID, name, expected, data, t.caller)
 }

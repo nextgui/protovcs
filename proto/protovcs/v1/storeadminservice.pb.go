@@ -134,7 +134,7 @@ type Store struct {
 	State                    Store_State            `protobuf:"varint,7,opt,name=state,proto3,enum=nextgui.protovcs.v1.Store_State" json:"state,omitempty"`
 	MinWritableSchemaVersion uint32                 `protobuf:"varint,8,opt,name=min_writable_schema_version,json=minWritableSchemaVersion,proto3" json:"min_writable_schema_version,omitempty"`
 	DeletedAt                *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=deleted_at,json=deletedAt,proto3" json:"deleted_at,omitempty"`
-	ProtectedRefs            [][]byte               `protobuf:"bytes,10,rep,name=protected_refs,json=protectedRefs,proto3" json:"protected_refs,omitempty"`
+	StorePolicyData          []byte                 `protobuf:"bytes,10,opt,name=store_policy_data,json=storePolicyData,proto3" json:"store_policy_data,omitempty"`
 	unknownFields            protoimpl.UnknownFields
 	sizeCache                protoimpl.SizeCache
 }
@@ -232,9 +232,9 @@ func (x *Store) GetDeletedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *Store) GetProtectedRefs() [][]byte {
+func (x *Store) GetStorePolicyData() []byte {
 	if x != nil {
-		return x.ProtectedRefs
+		return x.StorePolicyData
 	}
 	return nil
 }
@@ -432,13 +432,13 @@ func (x *Usage) GetReservations() uint32 {
 }
 
 type CreateStoreRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	StoreId       string                 `protobuf:"bytes,1,opt,name=store_id,json=storeId,proto3" json:"store_id,omitempty"`
-	Owner         string                 `protobuf:"bytes,2,opt,name=owner,proto3" json:"owner,omitempty"`
-	Quota         *Quota                 `protobuf:"bytes,3,opt,name=quota,proto3" json:"quota,omitempty"`
-	ProtectedRefs [][]byte               `protobuf:"bytes,4,rep,name=protected_refs,json=protectedRefs,proto3" json:"protected_refs,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	StoreId         string                 `protobuf:"bytes,1,opt,name=store_id,json=storeId,proto3" json:"store_id,omitempty"`
+	Owner           string                 `protobuf:"bytes,2,opt,name=owner,proto3" json:"owner,omitempty"`
+	Quota           *Quota                 `protobuf:"bytes,3,opt,name=quota,proto3" json:"quota,omitempty"`
+	StorePolicyData []byte                 `protobuf:"bytes,4,opt,name=store_policy_data,json=storePolicyData,proto3" json:"store_policy_data,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *CreateStoreRequest) Reset() {
@@ -492,9 +492,9 @@ func (x *CreateStoreRequest) GetQuota() *Quota {
 	return nil
 }
 
-func (x *CreateStoreRequest) GetProtectedRefs() [][]byte {
+func (x *CreateStoreRequest) GetStorePolicyData() []byte {
 	if x != nil {
-		return x.ProtectedRefs
+		return x.StorePolicyData
 	}
 	return nil
 }
@@ -1219,7 +1219,7 @@ var File_proto_protovcs_v1_storeadminservice_proto protoreflect.FileDescriptor
 
 const file_proto_protovcs_v1_storeadminservice_proto_rawDesc = "" +
 	"\n" +
-	")proto/protovcs/v1/storeadminservice.proto\x12\x13nextgui.protovcs.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb9\x04\n" +
+	")proto/protovcs/v1/storeadminservice.proto\x12\x13nextgui.protovcs.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbe\x04\n" +
 	"\x05Store\x12\x19\n" +
 	"\bstore_id\x18\x01 \x01(\tR\astoreId\x12\x14\n" +
 	"\x05owner\x18\x02 \x01(\tR\x05owner\x120\n" +
@@ -1231,9 +1231,9 @@ const file_proto_protovcs_v1_storeadminservice_proto_rawDesc = "" +
 	"\x05state\x18\a \x01(\x0e2 .nextgui.protovcs.v1.Store.StateR\x05state\x12=\n" +
 	"\x1bmin_writable_schema_version\x18\b \x01(\rR\x18minWritableSchemaVersion\x129\n" +
 	"\n" +
-	"deleted_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tdeletedAt\x12%\n" +
-	"\x0eprotected_refs\x18\n" +
-	" \x03(\fR\rprotectedRefs\"W\n" +
+	"deleted_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tdeletedAt\x12*\n" +
+	"\x11store_policy_data\x18\n" +
+	" \x01(\fR\x0fstorePolicyData\"W\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fSTATE_ACTIVE\x10\x01\x12\x12\n" +
@@ -1258,12 +1258,12 @@ const file_proto_protovcs_v1_storeadminservice_proto_rawDesc = "" +
 	"\x0ereserved_bytes\x18\x06 \x01(\x04R\rreservedBytes\x12)\n" +
 	"\x10reserved_objects\x18\a \x01(\x04R\x0freservedObjects\x12&\n" +
 	"\x0fbytes_today_day\x18\b \x01(\x03R\rbytesTodayDay\x12\"\n" +
-	"\freservations\x18\t \x01(\rR\freservations\"\x9e\x01\n" +
+	"\freservations\x18\t \x01(\rR\freservations\"\xa3\x01\n" +
 	"\x12CreateStoreRequest\x12\x19\n" +
 	"\bstore_id\x18\x01 \x01(\tR\astoreId\x12\x14\n" +
 	"\x05owner\x18\x02 \x01(\tR\x05owner\x120\n" +
-	"\x05quota\x18\x03 \x01(\v2\x1a.nextgui.protovcs.v1.QuotaR\x05quota\x12%\n" +
-	"\x0eprotected_refs\x18\x04 \x03(\fR\rprotectedRefs\"G\n" +
+	"\x05quota\x18\x03 \x01(\v2\x1a.nextgui.protovcs.v1.QuotaR\x05quota\x12*\n" +
+	"\x11store_policy_data\x18\x04 \x01(\fR\x0fstorePolicyData\"G\n" +
 	"\x13CreateStoreResponse\x120\n" +
 	"\x05store\x18\x01 \x01(\v2\x1a.nextgui.protovcs.v1.StoreR\x05store\",\n" +
 	"\x0fGetStoreRequest\x12\x19\n" +

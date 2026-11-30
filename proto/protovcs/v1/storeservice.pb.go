@@ -333,29 +333,30 @@ func (x *UpdateRefResponse) GetCurrent() *Ref {
 	return nil
 }
 
-type ProtectRefsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	StoreId       string                 `protobuf:"bytes,1,opt,name=store_id,json=storeId,proto3" json:"store_id,omitempty"`
-	Protect       [][]byte               `protobuf:"bytes,2,rep,name=protect,proto3" json:"protect,omitempty"`
-	Unprotect     [][]byte               `protobuf:"bytes,3,rep,name=unprotect,proto3" json:"unprotect,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+type SetBranchPolicyDataRequest struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	StoreId          string                 `protobuf:"bytes,1,opt,name=store_id,json=storeId,proto3" json:"store_id,omitempty"`
+	Name             []byte                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	ExpectedCasToken string                 `protobuf:"bytes,3,opt,name=expected_cas_token,json=expectedCasToken,proto3" json:"expected_cas_token,omitempty"`
+	BranchPolicyData []byte                 `protobuf:"bytes,4,opt,name=branch_policy_data,json=branchPolicyData,proto3" json:"branch_policy_data,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
-func (x *ProtectRefsRequest) Reset() {
-	*x = ProtectRefsRequest{}
+func (x *SetBranchPolicyDataRequest) Reset() {
+	*x = SetBranchPolicyDataRequest{}
 	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ProtectRefsRequest) String() string {
+func (x *SetBranchPolicyDataRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ProtectRefsRequest) ProtoMessage() {}
+func (*SetBranchPolicyDataRequest) ProtoMessage() {}
 
-func (x *ProtectRefsRequest) ProtoReflect() protoreflect.Message {
+func (x *SetBranchPolicyDataRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -367,53 +368,61 @@ func (x *ProtectRefsRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ProtectRefsRequest.ProtoReflect.Descriptor instead.
-func (*ProtectRefsRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use SetBranchPolicyDataRequest.ProtoReflect.Descriptor instead.
+func (*SetBranchPolicyDataRequest) Descriptor() ([]byte, []int) {
 	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{6}
 }
 
-func (x *ProtectRefsRequest) GetStoreId() string {
+func (x *SetBranchPolicyDataRequest) GetStoreId() string {
 	if x != nil {
 		return x.StoreId
 	}
 	return ""
 }
 
-func (x *ProtectRefsRequest) GetProtect() [][]byte {
+func (x *SetBranchPolicyDataRequest) GetName() []byte {
 	if x != nil {
-		return x.Protect
+		return x.Name
 	}
 	return nil
 }
 
-func (x *ProtectRefsRequest) GetUnprotect() [][]byte {
+func (x *SetBranchPolicyDataRequest) GetExpectedCasToken() string {
 	if x != nil {
-		return x.Unprotect
+		return x.ExpectedCasToken
+	}
+	return ""
+}
+
+func (x *SetBranchPolicyDataRequest) GetBranchPolicyData() []byte {
+	if x != nil {
+		return x.BranchPolicyData
 	}
 	return nil
 }
 
-type ProtectRefsResponse struct {
+type SetBranchPolicyDataResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	ProtectedRefs [][]byte               `protobuf:"bytes,1,rep,name=protected_refs,json=protectedRefs,proto3" json:"protected_refs,omitempty"`
+	Updated       bool                   `protobuf:"varint,1,opt,name=updated,proto3" json:"updated,omitempty"`
+	Current       *Ref                   `protobuf:"bytes,2,opt,name=current,proto3" json:"current,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ProtectRefsResponse) Reset() {
-	*x = ProtectRefsResponse{}
+func (x *SetBranchPolicyDataResponse) Reset() {
+	*x = SetBranchPolicyDataResponse{}
 	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ProtectRefsResponse) String() string {
+func (x *SetBranchPolicyDataResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ProtectRefsResponse) ProtoMessage() {}
+func (*SetBranchPolicyDataResponse) ProtoMessage() {}
 
-func (x *ProtectRefsResponse) ProtoReflect() protoreflect.Message {
+func (x *SetBranchPolicyDataResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_proto_protovcs_v1_storeservice_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -425,14 +434,21 @@ func (x *ProtectRefsResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ProtectRefsResponse.ProtoReflect.Descriptor instead.
-func (*ProtectRefsResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use SetBranchPolicyDataResponse.ProtoReflect.Descriptor instead.
+func (*SetBranchPolicyDataResponse) Descriptor() ([]byte, []int) {
 	return file_proto_protovcs_v1_storeservice_proto_rawDescGZIP(), []int{7}
 }
 
-func (x *ProtectRefsResponse) GetProtectedRefs() [][]byte {
+func (x *SetBranchPolicyDataResponse) GetUpdated() bool {
 	if x != nil {
-		return x.ProtectedRefs
+		return x.Updated
+	}
+	return false
+}
+
+func (x *SetBranchPolicyDataResponse) GetCurrent() *Ref {
+	if x != nil {
+		return x.Current
 	}
 	return nil
 }
@@ -1359,13 +1375,15 @@ const file_proto_protovcs_v1_storeservice_proto_rawDesc = "" +
 	"\x05force\x18\x06 \x01(\bR\x05force\"a\n" +
 	"\x11UpdateRefResponse\x12\x18\n" +
 	"\aupdated\x18\x01 \x01(\bR\aupdated\x122\n" +
-	"\acurrent\x18\x02 \x01(\v2\x18.nextgui.protovcs.v1.RefR\acurrent\"g\n" +
-	"\x12ProtectRefsRequest\x12\x19\n" +
-	"\bstore_id\x18\x01 \x01(\tR\astoreId\x12\x18\n" +
-	"\aprotect\x18\x02 \x03(\fR\aprotect\x12\x1c\n" +
-	"\tunprotect\x18\x03 \x03(\fR\tunprotect\"<\n" +
-	"\x13ProtectRefsResponse\x12%\n" +
-	"\x0eprotected_refs\x18\x01 \x03(\fR\rprotectedRefs\"X\n" +
+	"\acurrent\x18\x02 \x01(\v2\x18.nextgui.protovcs.v1.RefR\acurrent\"\xa7\x01\n" +
+	"\x1aSetBranchPolicyDataRequest\x12\x19\n" +
+	"\bstore_id\x18\x01 \x01(\tR\astoreId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\fR\x04name\x12,\n" +
+	"\x12expected_cas_token\x18\x03 \x01(\tR\x10expectedCasToken\x12,\n" +
+	"\x12branch_policy_data\x18\x04 \x01(\fR\x10branchPolicyData\"k\n" +
+	"\x1bSetBranchPolicyDataResponse\x12\x18\n" +
+	"\aupdated\x18\x01 \x01(\bR\aupdated\x122\n" +
+	"\acurrent\x18\x02 \x01(\v2\x18.nextgui.protovcs.v1.RefR\acurrent\"X\n" +
 	"\x11GetCommitsRequest\x12\x19\n" +
 	"\bstore_id\x18\x01 \x01(\tR\astoreId\x12\x12\n" +
 	"\x04from\x18\x02 \x01(\fR\x04from\x12\x14\n" +
@@ -1418,12 +1436,12 @@ const file_proto_protovcs_v1_storeservice_proto_rawDesc = "" +
 	"\x06commit\x18\x02 \x01(\fR\x06commit\x12\x1b\n" +
 	"\tchunk_ids\x18\x03 \x03(\fR\bchunkIds\".\n" +
 	"\x10PackHintResponse\x12\x1a\n" +
-	"\baccepted\x18\x01 \x01(\bR\baccepted2\xf7\b\n" +
+	"\baccepted\x18\x01 \x01(\bR\baccepted2\x8f\t\n" +
 	"\fStoreService\x12W\n" +
 	"\bListRefs\x12$.nextgui.protovcs.v1.ListRefsRequest\x1a%.nextgui.protovcs.v1.ListRefsResponse\x12\\\n" +
 	"\tWatchRefs\x12%.nextgui.protovcs.v1.WatchRefsRequest\x1a&.nextgui.protovcs.v1.WatchRefsResponse0\x01\x12Z\n" +
-	"\tUpdateRef\x12%.nextgui.protovcs.v1.UpdateRefRequest\x1a&.nextgui.protovcs.v1.UpdateRefResponse\x12`\n" +
-	"\vProtectRefs\x12'.nextgui.protovcs.v1.ProtectRefsRequest\x1a(.nextgui.protovcs.v1.ProtectRefsResponse\x12]\n" +
+	"\tUpdateRef\x12%.nextgui.protovcs.v1.UpdateRefRequest\x1a&.nextgui.protovcs.v1.UpdateRefResponse\x12x\n" +
+	"\x13SetBranchPolicyData\x12/.nextgui.protovcs.v1.SetBranchPolicyDataRequest\x1a0.nextgui.protovcs.v1.SetBranchPolicyDataResponse\x12]\n" +
 	"\n" +
 	"GetCommits\x12&.nextgui.protovcs.v1.GetCommitsRequest\x1a'.nextgui.protovcs.v1.GetCommitsResponse\x12Z\n" +
 	"\tPutCommit\x12%.nextgui.protovcs.v1.PutCommitRequest\x1a&.nextgui.protovcs.v1.PutCommitResponse\x12i\n" +
@@ -1449,70 +1467,71 @@ func file_proto_protovcs_v1_storeservice_proto_rawDescGZIP() []byte {
 
 var file_proto_protovcs_v1_storeservice_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
 var file_proto_protovcs_v1_storeservice_proto_goTypes = []any{
-	(*ListRefsRequest)(nil),        // 0: nextgui.protovcs.v1.ListRefsRequest
-	(*ListRefsResponse)(nil),       // 1: nextgui.protovcs.v1.ListRefsResponse
-	(*WatchRefsRequest)(nil),       // 2: nextgui.protovcs.v1.WatchRefsRequest
-	(*WatchRefsResponse)(nil),      // 3: nextgui.protovcs.v1.WatchRefsResponse
-	(*UpdateRefRequest)(nil),       // 4: nextgui.protovcs.v1.UpdateRefRequest
-	(*UpdateRefResponse)(nil),      // 5: nextgui.protovcs.v1.UpdateRefResponse
-	(*ProtectRefsRequest)(nil),     // 6: nextgui.protovcs.v1.ProtectRefsRequest
-	(*ProtectRefsResponse)(nil),    // 7: nextgui.protovcs.v1.ProtectRefsResponse
-	(*GetCommitsRequest)(nil),      // 8: nextgui.protovcs.v1.GetCommitsRequest
-	(*GetCommitsResponse)(nil),     // 9: nextgui.protovcs.v1.GetCommitsResponse
-	(*PutCommitRequest)(nil),       // 10: nextgui.protovcs.v1.PutCommitRequest
-	(*PutCommitResponse)(nil),      // 11: nextgui.protovcs.v1.PutCommitResponse
-	(*MissingBetweenRequest)(nil),  // 12: nextgui.protovcs.v1.MissingBetweenRequest
-	(*MissingBetweenResponse)(nil), // 13: nextgui.protovcs.v1.MissingBetweenResponse
-	(*BeginWriteRequest)(nil),      // 14: nextgui.protovcs.v1.BeginWriteRequest
-	(*BeginWriteResponse)(nil),     // 15: nextgui.protovcs.v1.BeginWriteResponse
-	(*HasChunksRequest)(nil),       // 16: nextgui.protovcs.v1.HasChunksRequest
-	(*HasChunksResponse)(nil),      // 17: nextgui.protovcs.v1.HasChunksResponse
-	(*PutChunksRequest)(nil),       // 18: nextgui.protovcs.v1.PutChunksRequest
-	(*SealedChunk)(nil),            // 19: nextgui.protovcs.v1.SealedChunk
-	(*PutChunksResponse)(nil),      // 20: nextgui.protovcs.v1.PutChunksResponse
-	(*GetChunksRequest)(nil),       // 21: nextgui.protovcs.v1.GetChunksRequest
-	(*GetChunksResponse)(nil),      // 22: nextgui.protovcs.v1.GetChunksResponse
-	(*PackHintRequest)(nil),        // 23: nextgui.protovcs.v1.PackHintRequest
-	(*PackHintResponse)(nil),       // 24: nextgui.protovcs.v1.PackHintResponse
-	(*Ref)(nil),                    // 25: nextgui.protovcs.v1.Ref
-	(*Commit)(nil),                 // 26: nextgui.protovcs.v1.Commit
+	(*ListRefsRequest)(nil),             // 0: nextgui.protovcs.v1.ListRefsRequest
+	(*ListRefsResponse)(nil),            // 1: nextgui.protovcs.v1.ListRefsResponse
+	(*WatchRefsRequest)(nil),            // 2: nextgui.protovcs.v1.WatchRefsRequest
+	(*WatchRefsResponse)(nil),           // 3: nextgui.protovcs.v1.WatchRefsResponse
+	(*UpdateRefRequest)(nil),            // 4: nextgui.protovcs.v1.UpdateRefRequest
+	(*UpdateRefResponse)(nil),           // 5: nextgui.protovcs.v1.UpdateRefResponse
+	(*SetBranchPolicyDataRequest)(nil),  // 6: nextgui.protovcs.v1.SetBranchPolicyDataRequest
+	(*SetBranchPolicyDataResponse)(nil), // 7: nextgui.protovcs.v1.SetBranchPolicyDataResponse
+	(*GetCommitsRequest)(nil),           // 8: nextgui.protovcs.v1.GetCommitsRequest
+	(*GetCommitsResponse)(nil),          // 9: nextgui.protovcs.v1.GetCommitsResponse
+	(*PutCommitRequest)(nil),            // 10: nextgui.protovcs.v1.PutCommitRequest
+	(*PutCommitResponse)(nil),           // 11: nextgui.protovcs.v1.PutCommitResponse
+	(*MissingBetweenRequest)(nil),       // 12: nextgui.protovcs.v1.MissingBetweenRequest
+	(*MissingBetweenResponse)(nil),      // 13: nextgui.protovcs.v1.MissingBetweenResponse
+	(*BeginWriteRequest)(nil),           // 14: nextgui.protovcs.v1.BeginWriteRequest
+	(*BeginWriteResponse)(nil),          // 15: nextgui.protovcs.v1.BeginWriteResponse
+	(*HasChunksRequest)(nil),            // 16: nextgui.protovcs.v1.HasChunksRequest
+	(*HasChunksResponse)(nil),           // 17: nextgui.protovcs.v1.HasChunksResponse
+	(*PutChunksRequest)(nil),            // 18: nextgui.protovcs.v1.PutChunksRequest
+	(*SealedChunk)(nil),                 // 19: nextgui.protovcs.v1.SealedChunk
+	(*PutChunksResponse)(nil),           // 20: nextgui.protovcs.v1.PutChunksResponse
+	(*GetChunksRequest)(nil),            // 21: nextgui.protovcs.v1.GetChunksRequest
+	(*GetChunksResponse)(nil),           // 22: nextgui.protovcs.v1.GetChunksResponse
+	(*PackHintRequest)(nil),             // 23: nextgui.protovcs.v1.PackHintRequest
+	(*PackHintResponse)(nil),            // 24: nextgui.protovcs.v1.PackHintResponse
+	(*Ref)(nil),                         // 25: nextgui.protovcs.v1.Ref
+	(*Commit)(nil),                      // 26: nextgui.protovcs.v1.Commit
 }
 var file_proto_protovcs_v1_storeservice_proto_depIdxs = []int32{
 	25, // 0: nextgui.protovcs.v1.ListRefsResponse.refs:type_name -> nextgui.protovcs.v1.Ref
 	25, // 1: nextgui.protovcs.v1.WatchRefsResponse.refs:type_name -> nextgui.protovcs.v1.Ref
 	25, // 2: nextgui.protovcs.v1.UpdateRefResponse.current:type_name -> nextgui.protovcs.v1.Ref
-	26, // 3: nextgui.protovcs.v1.GetCommitsResponse.commits:type_name -> nextgui.protovcs.v1.Commit
-	26, // 4: nextgui.protovcs.v1.PutCommitRequest.commit:type_name -> nextgui.protovcs.v1.Commit
-	19, // 5: nextgui.protovcs.v1.PutChunksRequest.chunks:type_name -> nextgui.protovcs.v1.SealedChunk
-	0,  // 6: nextgui.protovcs.v1.StoreService.ListRefs:input_type -> nextgui.protovcs.v1.ListRefsRequest
-	2,  // 7: nextgui.protovcs.v1.StoreService.WatchRefs:input_type -> nextgui.protovcs.v1.WatchRefsRequest
-	4,  // 8: nextgui.protovcs.v1.StoreService.UpdateRef:input_type -> nextgui.protovcs.v1.UpdateRefRequest
-	6,  // 9: nextgui.protovcs.v1.StoreService.ProtectRefs:input_type -> nextgui.protovcs.v1.ProtectRefsRequest
-	8,  // 10: nextgui.protovcs.v1.StoreService.GetCommits:input_type -> nextgui.protovcs.v1.GetCommitsRequest
-	10, // 11: nextgui.protovcs.v1.StoreService.PutCommit:input_type -> nextgui.protovcs.v1.PutCommitRequest
-	12, // 12: nextgui.protovcs.v1.StoreService.MissingBetween:input_type -> nextgui.protovcs.v1.MissingBetweenRequest
-	14, // 13: nextgui.protovcs.v1.StoreService.BeginWrite:input_type -> nextgui.protovcs.v1.BeginWriteRequest
-	16, // 14: nextgui.protovcs.v1.StoreService.HasChunks:input_type -> nextgui.protovcs.v1.HasChunksRequest
-	18, // 15: nextgui.protovcs.v1.StoreService.PutChunks:input_type -> nextgui.protovcs.v1.PutChunksRequest
-	21, // 16: nextgui.protovcs.v1.StoreService.GetChunks:input_type -> nextgui.protovcs.v1.GetChunksRequest
-	23, // 17: nextgui.protovcs.v1.StoreService.PackHint:input_type -> nextgui.protovcs.v1.PackHintRequest
-	1,  // 18: nextgui.protovcs.v1.StoreService.ListRefs:output_type -> nextgui.protovcs.v1.ListRefsResponse
-	3,  // 19: nextgui.protovcs.v1.StoreService.WatchRefs:output_type -> nextgui.protovcs.v1.WatchRefsResponse
-	5,  // 20: nextgui.protovcs.v1.StoreService.UpdateRef:output_type -> nextgui.protovcs.v1.UpdateRefResponse
-	7,  // 21: nextgui.protovcs.v1.StoreService.ProtectRefs:output_type -> nextgui.protovcs.v1.ProtectRefsResponse
-	9,  // 22: nextgui.protovcs.v1.StoreService.GetCommits:output_type -> nextgui.protovcs.v1.GetCommitsResponse
-	11, // 23: nextgui.protovcs.v1.StoreService.PutCommit:output_type -> nextgui.protovcs.v1.PutCommitResponse
-	13, // 24: nextgui.protovcs.v1.StoreService.MissingBetween:output_type -> nextgui.protovcs.v1.MissingBetweenResponse
-	15, // 25: nextgui.protovcs.v1.StoreService.BeginWrite:output_type -> nextgui.protovcs.v1.BeginWriteResponse
-	17, // 26: nextgui.protovcs.v1.StoreService.HasChunks:output_type -> nextgui.protovcs.v1.HasChunksResponse
-	20, // 27: nextgui.protovcs.v1.StoreService.PutChunks:output_type -> nextgui.protovcs.v1.PutChunksResponse
-	22, // 28: nextgui.protovcs.v1.StoreService.GetChunks:output_type -> nextgui.protovcs.v1.GetChunksResponse
-	24, // 29: nextgui.protovcs.v1.StoreService.PackHint:output_type -> nextgui.protovcs.v1.PackHintResponse
-	18, // [18:30] is the sub-list for method output_type
-	6,  // [6:18] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	25, // 3: nextgui.protovcs.v1.SetBranchPolicyDataResponse.current:type_name -> nextgui.protovcs.v1.Ref
+	26, // 4: nextgui.protovcs.v1.GetCommitsResponse.commits:type_name -> nextgui.protovcs.v1.Commit
+	26, // 5: nextgui.protovcs.v1.PutCommitRequest.commit:type_name -> nextgui.protovcs.v1.Commit
+	19, // 6: nextgui.protovcs.v1.PutChunksRequest.chunks:type_name -> nextgui.protovcs.v1.SealedChunk
+	0,  // 7: nextgui.protovcs.v1.StoreService.ListRefs:input_type -> nextgui.protovcs.v1.ListRefsRequest
+	2,  // 8: nextgui.protovcs.v1.StoreService.WatchRefs:input_type -> nextgui.protovcs.v1.WatchRefsRequest
+	4,  // 9: nextgui.protovcs.v1.StoreService.UpdateRef:input_type -> nextgui.protovcs.v1.UpdateRefRequest
+	6,  // 10: nextgui.protovcs.v1.StoreService.SetBranchPolicyData:input_type -> nextgui.protovcs.v1.SetBranchPolicyDataRequest
+	8,  // 11: nextgui.protovcs.v1.StoreService.GetCommits:input_type -> nextgui.protovcs.v1.GetCommitsRequest
+	10, // 12: nextgui.protovcs.v1.StoreService.PutCommit:input_type -> nextgui.protovcs.v1.PutCommitRequest
+	12, // 13: nextgui.protovcs.v1.StoreService.MissingBetween:input_type -> nextgui.protovcs.v1.MissingBetweenRequest
+	14, // 14: nextgui.protovcs.v1.StoreService.BeginWrite:input_type -> nextgui.protovcs.v1.BeginWriteRequest
+	16, // 15: nextgui.protovcs.v1.StoreService.HasChunks:input_type -> nextgui.protovcs.v1.HasChunksRequest
+	18, // 16: nextgui.protovcs.v1.StoreService.PutChunks:input_type -> nextgui.protovcs.v1.PutChunksRequest
+	21, // 17: nextgui.protovcs.v1.StoreService.GetChunks:input_type -> nextgui.protovcs.v1.GetChunksRequest
+	23, // 18: nextgui.protovcs.v1.StoreService.PackHint:input_type -> nextgui.protovcs.v1.PackHintRequest
+	1,  // 19: nextgui.protovcs.v1.StoreService.ListRefs:output_type -> nextgui.protovcs.v1.ListRefsResponse
+	3,  // 20: nextgui.protovcs.v1.StoreService.WatchRefs:output_type -> nextgui.protovcs.v1.WatchRefsResponse
+	5,  // 21: nextgui.protovcs.v1.StoreService.UpdateRef:output_type -> nextgui.protovcs.v1.UpdateRefResponse
+	7,  // 22: nextgui.protovcs.v1.StoreService.SetBranchPolicyData:output_type -> nextgui.protovcs.v1.SetBranchPolicyDataResponse
+	9,  // 23: nextgui.protovcs.v1.StoreService.GetCommits:output_type -> nextgui.protovcs.v1.GetCommitsResponse
+	11, // 24: nextgui.protovcs.v1.StoreService.PutCommit:output_type -> nextgui.protovcs.v1.PutCommitResponse
+	13, // 25: nextgui.protovcs.v1.StoreService.MissingBetween:output_type -> nextgui.protovcs.v1.MissingBetweenResponse
+	15, // 26: nextgui.protovcs.v1.StoreService.BeginWrite:output_type -> nextgui.protovcs.v1.BeginWriteResponse
+	17, // 27: nextgui.protovcs.v1.StoreService.HasChunks:output_type -> nextgui.protovcs.v1.HasChunksResponse
+	20, // 28: nextgui.protovcs.v1.StoreService.PutChunks:output_type -> nextgui.protovcs.v1.PutChunksResponse
+	22, // 29: nextgui.protovcs.v1.StoreService.GetChunks:output_type -> nextgui.protovcs.v1.GetChunksResponse
+	24, // 30: nextgui.protovcs.v1.StoreService.PackHint:output_type -> nextgui.protovcs.v1.PackHintResponse
+	19, // [19:31] is the sub-list for method output_type
+	7,  // [7:19] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_proto_protovcs_v1_storeservice_proto_init() }

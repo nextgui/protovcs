@@ -164,14 +164,13 @@ var (
 	// become collectable. Nothing about the write fails.
 	ErrNotFastForward = errors.New("protovcs: that commit does not descend from the branch head")
 
-	// ErrProtectedRef is returned when the store protects a branch and the
-	// caller's token does not carry the protected refs claim. It is returned
-	// for a move, a create or a delete of that branch, and for any change to
-	// the store's list of protected branches.
+	// ErrBranchRefused is returned when the server's branch policy refuses a
+	// change to a branch: a create, a move, a delete, or new policy data. See
+	// docs/branch-policies.md.
 	//
-	// Retrying does not help. The caller needs a token minted with the claim,
-	// which an issuer gives to a person's own session.
-	ErrProtectedRef = errors.New("protovcs: that branch is protected")
+	// Retrying with the same token does not help. Which tokens may change
+	// which branches is up to the policy and the issuer.
+	ErrBranchRefused = errors.New("protovcs: the branch policy refuses this")
 
 	// ErrTampered is returned when a chunk does not open under the name it was
 	// asked for. It is never returned for a chunk that is merely damaged in

@@ -7,13 +7,13 @@
 //! in process, so a test exercises the same [`ConnectTransport`] a browser
 //! does. It is the Rust counterpart of `memtransport`.
 //!
-//! It does not enforce quotas. It does enforce protected branches, for a
-//! caller standing in for a token with or without the protected refs claim:
-//! see [`MemServer::set_protected_refs_claim`].
+//! It does not enforce quotas. It runs a branch policy when a test sets one
+//! with [`MemServer::set_branch_policy`], standing in for the server's
+//! `RefPolicy`.
 
 #![deny(missing_docs)]
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Mutex};
 
 use connectrpc::client::{ClientConfig, ServiceTransport};
@@ -27,9 +27,9 @@ use protovcs::proto::{
     BeginWriteRequest, BeginWriteResponse, Commit, GetChunksRequest, GetChunksResponse,
     GetCommitsRequest, GetCommitsResponse, HasChunksRequest, HasChunksResponse, ListRefsRequest,
     ListRefsResponse, MissingBetweenRequest, MissingBetweenResponse, PackHintRequest,
-    PackHintResponse, ProtectRefsRequest, ProtectRefsResponse, PutChunksRequest, PutChunksResponse,
-    PutCommitRequest, PutCommitResponse, Ref, StoreService, StoreServiceExt as _, UpdateRefRequest,
-    UpdateRefResponse, WatchRefsRequest, WatchRefsResponse,
+    PackHintResponse, PutChunksRequest, PutChunksResponse, PutCommitRequest, PutCommitResponse,
+    Ref, SetBranchPolicyDataRequest, SetBranchPolicyDataResponse, StoreService,
+    StoreServiceExt as _, UpdateRefRequest, UpdateRefResponse, WatchRefsRequest, WatchRefsResponse,
 };
 use protovcs::{ChunkId, CommitId, ConnectTransport, SealedChunk, Transport, commit_name};
 
@@ -48,13 +48,38 @@ struct State {
     uploaded: usize,
     calls: usize,
     last_hint: Option<(Vec<u8>, Vec<Vec<u8>>)>,
-    protected: BTreeSet<Vec<u8>>,
-    // Inverted so that the default, a caller with the claim, is the old
-    // behaviour.
-    without_claim: bool,
+    policy: Option<BranchPolicy>,
 }
 
-const PROTECTED: &str = "protovcs: that branch is protected";
+/// What the server says when its branch policy refuses.
+const REFUSED: &str = "protovcs: the branch policy refuses this";
+
+/// A change a [`BranchPolicy`] is asked about.
+pub enum BranchChange<'a> {
+    /// A create, move or delete. `current` is the branch's policy data, or
+    /// `None` when the branch does not exist.
+    Update {
+        /// The ref name.
+        name: &'a [u8],
+        /// The branch's policy data now, or `None` for a create.
+        current: Option<&'a [u8]>,
+        /// Whether this removes the branch.
+        delete: bool,
+    },
+    /// New policy data for an existing branch, without moving it.
+    SetData {
+        /// The ref name.
+        name: &'a [u8],
+        /// The branch's policy data now.
+        current: &'a [u8],
+        /// The data asked for.
+        next: &'a [u8],
+    },
+}
+
+/// A test's branch policy. For an update it returns the policy data to store
+/// with the branch; for new data its result is ignored. An `Err` refuses.
+pub type BranchPolicy = Arc<dyn Fn(BranchChange<'_>) -> Result<Vec<u8>, String> + Send + Sync>;
 
 impl State {
     fn take(&mut self) -> Result<(), ConnectError> {
@@ -114,17 +139,12 @@ impl MemServer {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// Whether callers are treated as holding the protected refs claim. They
-    /// are until this is called with `false`, after which a change to a
-    /// protected branch, or to the list, is refused as the real server
-    /// refuses a token without the claim.
-    pub fn set_protected_refs_claim(&self, claim: bool) {
-        self.lock().without_claim = !claim;
-    }
-
-    /// The ref names the store protects, in byte order.
-    pub fn protected_refs(&self) -> Vec<Vec<u8>> {
-        self.lock().protected.iter().cloned().collect()
+    /// Runs `policy` on every branch change, as a server runs its
+    /// `RefPolicy`. `None`, the default, allows every change and refuses new
+    /// policy data, as the server's default policy does. A test switches
+    /// policies to stand in for callers with different tokens.
+    pub fn set_branch_policy(&self, policy: Option<BranchPolicy>) {
+        self.lock().policy = policy;
     }
 
     /// A router serving this store.
@@ -296,9 +316,6 @@ impl StoreService for MemServer {
                 ..Default::default()
             }))
         };
-        if st.without_claim && st.protected.contains(&req.name) {
-            return Err(ConnectError::permission_denied(PROTECTED));
-        }
         let cur = st.refs.get(&req.name).cloned();
         match (&cur, req.expected_cas_token.as_str()) {
             (None, t) if !t.is_empty() => return refused(None),
@@ -307,6 +324,18 @@ impl StoreService for MemServer {
             _ => {}
         }
         let commit = CommitId::from_bytes(&req.commit).unwrap_or_default();
+        let policy_data = match &st.policy {
+            None => cur
+                .as_ref()
+                .map(|c| c.branch_policy_data.clone())
+                .unwrap_or_default(),
+            Some(policy) => policy(BranchChange::Update {
+                name: &req.name,
+                current: cur.as_ref().map(|c| c.branch_policy_data.as_slice()),
+                delete: req.delete || commit.is_zero(),
+            })
+            .map_err(|e| ConnectError::permission_denied(format!("{REFUSED}: {e}")))?,
+        };
         if req.delete || commit.is_zero() {
             st.refs.remove(&req.name);
             st.wake();
@@ -333,6 +362,7 @@ impl StoreService for MemServer {
             name: req.name.clone(),
             commit: commit.to_vec(),
             cas_token: st.cas_seq.to_string(),
+            branch_policy_data: policy_data,
             ..Default::default()
         };
         st.refs.insert(req.name, next.clone());
@@ -344,23 +374,50 @@ impl StoreService for MemServer {
         }))
     }
 
-    async fn protect_refs(
+    async fn set_branch_policy_data(
         &self,
         _ctx: RequestContext,
-        request: ServiceRequest<'_, ProtectRefsRequest>,
-    ) -> ServiceResult<ProtectRefsResponse> {
+        request: ServiceRequest<'_, SetBranchPolicyDataRequest>,
+    ) -> ServiceResult<SetBranchPolicyDataResponse> {
         let req = request.to_owned_message();
         let mut st = self.lock();
         st.take()?;
-        if st.without_claim {
-            return Err(ConnectError::permission_denied(PROTECTED));
+        let Some(cur) = st.refs.get(&req.name).cloned() else {
+            return Ok(Response::from(SetBranchPolicyDataResponse::default()));
+        };
+        if cur.cas_token != req.expected_cas_token {
+            return Ok(Response::from(SetBranchPolicyDataResponse {
+                updated: false,
+                current: cur.into(),
+                ..Default::default()
+            }));
         }
-        st.protected.extend(req.protect);
-        for name in &req.unprotect {
-            st.protected.remove(name);
+        match &st.policy {
+            None => {
+                return Err(ConnectError::permission_denied(format!(
+                    "{REFUSED}: this server's branch policy keeps no branch data"
+                )));
+            }
+            Some(policy) => {
+                policy(BranchChange::SetData {
+                    name: &req.name,
+                    current: &cur.branch_policy_data,
+                    next: &req.branch_policy_data,
+                })
+                .map_err(|e| ConnectError::permission_denied(format!("{REFUSED}: {e}")))?;
+            }
         }
-        Ok(Response::from(ProtectRefsResponse {
-            protected_refs: st.protected.iter().cloned().collect(),
+        st.cas_seq += 1;
+        let next = Ref {
+            cas_token: st.cas_seq.to_string(),
+            branch_policy_data: req.branch_policy_data,
+            ..cur
+        };
+        st.refs.insert(req.name, next.clone());
+        st.wake();
+        Ok(Response::from(SetBranchPolicyDataResponse {
+            updated: true,
+            current: next.into(),
             ..Default::default()
         }))
     }

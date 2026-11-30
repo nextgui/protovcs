@@ -263,45 +263,31 @@ func TestTwoTokensDiffer(t *testing.T) {
 	}
 }
 
-func TestProtectedRefsClaimRoundTrips(t *testing.T) {
+func TestTokenPolicyDataRoundTrips(t *testing.T) {
 	issuer, verifier := newPair(t)
 
-	for _, c := range []struct {
-		name string
-		opts []storetoken.IssueOption
-		want pb.ProtectedRefs
-		may  bool
-	}{
-		{"without the option", nil, pb.ProtectedRefs_PROTECTED_REFS_DENIED, false},
-		{"with the option", []storetoken.IssueOption{storetoken.WithProtectedRefs()}, pb.ProtectedRefs_PROTECTED_REFS_ALLOWED, true},
-	} {
-		token, err := issuer.Issue("store-1", pb.Access_ACCESS_WRITE, time.Hour, c.opts...)
+	for _, want := range [][]byte{nil, []byte("grant g1")} {
+		var opts []storetoken.IssueOption
+		if want != nil {
+			opts = append(opts, storetoken.WithTokenPolicyData(want))
+		}
+		token, err := issuer.Issue("store-1", pb.Access_ACCESS_WRITE, time.Hour, opts...)
 		if err != nil {
-			t.Fatalf("%s: Issue: %v", c.name, err)
+			t.Fatalf("Issue: %v", err)
 		}
 		claims, err := verifier.Verify(token)
 		if err != nil {
-			t.Fatalf("%s: Verify: %v", c.name, err)
+			t.Fatalf("Verify: %v", err)
 		}
-		if claims.ProtectedRefs != c.want || claims.MayChangeProtectedRefs() != c.may {
-			t.Errorf("%s: claims carry %v, MayChangeProtectedRefs %v; want %v, %v",
-				c.name, claims.ProtectedRefs, claims.MayChangeProtectedRefs(), c.want, c.may)
+		if string(claims.TokenPolicyData) != string(want) {
+			t.Errorf("token policy data is %q, want %q", claims.TokenPolicyData, want)
 		}
 	}
 }
 
-// The claim does nothing without write, so a token asking for both is a
-// mistake in the issuer and is refused rather than minted.
-func TestProtectedRefsNeedWrite(t *testing.T) {
-	issuer, _ := newPair(t)
-	if _, err := issuer.Issue("store-1", pb.Access_ACCESS_READ, time.Hour, storetoken.WithProtectedRefs()); err == nil {
-		t.Fatal("a read token with the protected refs claim was minted")
-	}
-}
-
-// A token minted before the claim existed has no field 6. It must verify, and
-// it must not be read as allowing protected refs.
-func TestATokenWithoutTheClaimFieldIsDenied(t *testing.T) {
+// A token minted before the field existed has no field 6. It must verify,
+// with empty policy data.
+func TestATokenWithoutPolicyDataVerifies(t *testing.T) {
 	seed := make([]byte, storetoken.SeedLen)
 	for i := range seed {
 		seed[i] = byte(i + 3)
@@ -324,7 +310,7 @@ func TestATokenWithoutTheClaimFieldIsDenied(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Verify: %v", err)
 	}
-	if claims.ProtectedRefs != pb.ProtectedRefs_PROTECTED_REFS_UNSPECIFIED || claims.MayChangeProtectedRefs() {
-		t.Fatalf("an old token reads as %v, MayChangeProtectedRefs %v", claims.ProtectedRefs, claims.MayChangeProtectedRefs())
+	if len(claims.TokenPolicyData) != 0 {
+		t.Fatalf("an old token carries policy data %q", claims.TokenPolicyData)
 	}
 }

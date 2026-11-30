@@ -442,19 +442,47 @@ func (s *Storage) ListCommits(ctx context.Context, storeID string) ([]protovcs.C
 // A ref object holds the commit it points at. The compare-and-swap token is the
 // object's own generation, so nothing has to be stored to make it work and
 // nothing can disagree with it.
-func (s *Storage) readRef(ctx context.Context, storeID string, name []byte) (protovcs.CommitID, int64, bool, error) {
+// A ref object holds the commit id, followed by the ref's branch policy data
+// when it has any. A ref with no policy data is the bare commit id, which is
+// every ref written before branch policies existed.
+func refBody(commit protovcs.CommitID, policyData []byte) []byte {
+	return append(commit.Bytes(), policyData...)
+}
+
+func parseRefBody(raw []byte) (protovcs.CommitID, []byte, error) {
+	if len(raw) < protovcs.ChunkIDLen {
+		return protovcs.CommitID{}, nil, fmt.Errorf("protovcs: a ref object is %d bytes, shorter than a commit id", len(raw))
+	}
+	id, err := protovcs.CommitIDFromBytes(raw[:protovcs.ChunkIDLen])
+	if err != nil {
+		return protovcs.CommitID{}, nil, err
+	}
+	var data []byte
+	if len(raw) > protovcs.ChunkIDLen {
+		data = append([]byte(nil), raw[protovcs.ChunkIDLen:]...)
+	}
+	return id, data, nil
+}
+
+func (s *Storage) readRef(ctx context.Context, storeID string, name []byte) (protovcs.RefState, int64, bool, error) {
 	raw, gen, err := s.bucket.Get(ctx, refKey(storeID, name))
 	if err != nil {
 		if errors.Is(err, ErrNoSuchObject) {
-			return protovcs.CommitID{}, 0, false, nil
+			return protovcs.RefState{}, 0, false, nil
 		}
-		return protovcs.CommitID{}, 0, false, err
+		return protovcs.RefState{}, 0, false, err
 	}
-	id, err := protovcs.CommitIDFromBytes(raw)
+	id, data, err := parseRefBody(raw)
 	if err != nil {
-		return protovcs.CommitID{}, 0, false, err
+		return protovcs.RefState{}, 0, false, err
 	}
-	return id, gen, true, nil
+	return protovcs.RefState{Name: name, Commit: id, CASToken: tokenOf(gen), PolicyData: data}, gen, true, nil
+}
+
+// GetRef returns one ref.
+func (s *Storage) GetRef(ctx context.Context, storeID string, name []byte) (protovcs.RefState, bool, error) {
+	ref, _, ok, err := s.readRef(ctx, storeID, name)
+	return ref, ok, err
 }
 
 func (s *Storage) ListRefs(ctx context.Context, storeID string) ([]protovcs.RefState, error) {
@@ -470,14 +498,14 @@ func (s *Storage) ListRefs(ctx context.Context, storeID string) ([]protovcs.RefS
 		if err != nil {
 			continue
 		}
-		commit, gen, ok, err := s.readRef(ctx, storeID, name)
+		ref, _, ok, err := s.readRef(ctx, storeID, name)
 		if err != nil {
 			return nil, err
 		}
 		if !ok {
 			continue
 		}
-		out = append(out, protovcs.RefState{Name: name, Commit: commit, CASToken: tokenOf(gen)})
+		out = append(out, ref)
 	}
 	return out, nil
 }
@@ -506,12 +534,12 @@ func generationOf(token string) (int64, error) {
 // write. What makes it correct is the bucket's precondition, not anything in
 // this function — which is why a bucket that cannot offer one may only be used
 // by a single process.
-func (s *Storage) UpdateRef(ctx context.Context, storeID string, name []byte, commit protovcs.CommitID, expected string, force bool) (protovcs.RefState, error) {
-	current, gen, exists, err := s.readRef(ctx, storeID, name)
+func (s *Storage) UpdateRef(ctx context.Context, storeID string, name []byte, commit protovcs.CommitID, expected string, force bool, policyData []byte) (protovcs.RefState, error) {
+	state, gen, exists, err := s.readRef(ctx, storeID, name)
 	if err != nil {
 		return protovcs.RefState{}, err
 	}
-	state := protovcs.RefState{Name: name, Commit: current, CASToken: tokenOf(gen)}
+	current := state.Commit
 
 	switch {
 	case !exists && expected != "":
@@ -555,21 +583,25 @@ func (s *Storage) UpdateRef(ctx context.Context, storeID string, name []byte, co
 	if err != nil {
 		return protovcs.RefState{}, err
 	}
-	next, err := s.bucket.PutIfGeneration(ctx, refKey(storeID, name), commit.Bytes(), expectedGen)
+	next, err := s.bucket.PutIfGeneration(ctx, refKey(storeID, name), refBody(commit, policyData), expectedGen)
 	if errors.Is(err, ErrGenerationMismatch) {
 		// Somebody moved it between the read above and this write. Exactly the
 		// case compare-and-swap exists for, and it is reported as a lost race
 		// rather than as a failure.
-		latest, latestGen, _, rerr := s.readRef(ctx, storeID, name)
+		latest, _, _, rerr := s.readRef(ctx, storeID, name)
 		if rerr != nil {
 			return protovcs.RefState{}, rerr
 		}
-		return protovcs.RefState{Name: name, Commit: latest, CASToken: tokenOf(latestGen)}, protovcs.ErrRaceLost
+		return latest, protovcs.ErrRaceLost
 	}
 	if err != nil {
 		return protovcs.RefState{}, err
 	}
-	return protovcs.RefState{Name: name, Commit: commit, CASToken: tokenOf(next)}, nil
+	out := protovcs.RefState{Name: name, Commit: commit, CASToken: tokenOf(next)}
+	if len(policyData) > 0 {
+		out.PolicyData = append([]byte(nil), policyData...)
+	}
+	return out, nil
 }
 
 // descendsFrom reports whether want is reachable from start by walking parents.

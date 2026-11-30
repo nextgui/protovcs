@@ -64,6 +64,9 @@ type Server struct {
 
 	// How long a deleted store waits before collection purges it.
 	deletionRetention time.Duration
+
+	// Decides who may change which branches. See policy.go.
+	policy RefPolicy
 }
 
 // New returns a server over a storage implementation.
@@ -75,7 +78,15 @@ func New(storage Storage) *Server {
 		refPollInterval:   RefPollInterval,
 		refRelistInterval: RefRelistInterval,
 		deletionRetention: DeletionRetention,
+		policy:            AllowAllBranches{},
 	}
+}
+
+// WithRefPolicy sets the policy that decides who may change which branches.
+// Without one, [AllowAllBranches] applies.
+func (s *Server) WithRefPolicy(p RefPolicy) *Server {
+	s.policy = p
+	return s
 }
 
 // WithDeletionRetention sets how long a deleted store can be restored before
@@ -98,18 +109,14 @@ func (s *Server) CreateStore(ctx context.Context, req *pb.CreateStoreRequest) (*
 	if req.GetStoreId() == "" {
 		return nil, fmt.Errorf("protovcs: a store needs an id supplied by the caller, so that a retry is not a second store")
 	}
-	protected, err := initialProtectedRefs(req.GetProtectedRefs())
-	if err != nil {
-		return nil, err
-	}
 	return s.storage.CreateStore(ctx, &pb.Store{
-		StoreId:       req.GetStoreId(),
-		Owner:         req.GetOwner(),
-		Quota:         req.GetQuota(),
-		Usage:         &pb.Usage{},
-		CreatedAt:     timestamppb.New(s.now()),
-		State:         pb.Store_STATE_ACTIVE,
-		ProtectedRefs: protected,
+		StoreId:         req.GetStoreId(),
+		Owner:           req.GetOwner(),
+		Quota:           req.GetQuota(),
+		Usage:           &pb.Usage{},
+		CreatedAt:       timestamppb.New(s.now()),
+		State:           pb.Store_STATE_ACTIVE,
+		StorePolicyData: req.GetStorePolicyData(),
 	})
 }
 
@@ -829,10 +836,11 @@ func (s *Server) ListRefs(ctx context.Context, storeID string) ([]protovcs.RefSt
 // accident it prevents is silent: the history in between is orphaned, the
 // chunks only it reached become collectable, and nothing about the write fails.
 //
-// A branch the store protects is moved, created or deleted only when authority
-// is [AnyRef]; otherwise the call fails with [ErrProtectedRef]. A zero commit
-// deletes the branch.
-func (s *Server) UpdateRef(ctx context.Context, storeID string, name []byte, commit protovcs.CommitID, expected string, force bool, authority RefAuthority) (protovcs.RefState, error) {
+// The server's [RefPolicy] decides whether caller may make the change, and
+// what the branch's policy data is afterwards. That data is written in the same
+// compare-and-swap as the commit. A refusal is [ErrBranchRefused]. A zero
+// commit deletes the branch.
+func (s *Server) UpdateRef(ctx context.Context, storeID string, name []byte, commit protovcs.CommitID, expected string, force bool, caller Caller) (protovcs.RefState, error) {
 	store, err := s.storage.GetStore(ctx, storeID)
 	if err != nil {
 		return protovcs.RefState{}, err
@@ -840,8 +848,9 @@ func (s *Server) UpdateRef(ctx context.Context, storeID string, name []byte, com
 	if store.GetState() != pb.Store_STATE_ACTIVE {
 		return protovcs.RefState{}, fmt.Errorf("%w: %s is being deleted", ErrNoSuchStore, storeID)
 	}
-	if err := checkRefAuthority(store, name, authority); err != nil {
-		return protovcs.RefState{}, err
+	policyData, cur, err := s.decideUpdate(ctx, store, name, commit, expected, caller)
+	if err != nil {
+		return cur, err
 	}
 
 	if expected == "" && !commit.IsZero() {
@@ -869,7 +878,7 @@ func (s *Server) UpdateRef(ctx context.Context, storeID string, name []byte, com
 	// below would otherwise report a lost race as a non-fast-forward, and a
 	// caller retrying on one and not the other would give up on an ordinary
 	// collision.
-	state, err := s.storage.UpdateRef(ctx, storeID, name, commit, expected, force)
+	state, err := s.storage.UpdateRef(ctx, storeID, name, commit, expected, force, policyData)
 	if err != nil {
 		return state, err
 	}
@@ -889,6 +898,85 @@ func (s *Server) UpdateRef(ctx context.Context, storeID string, name []byte, com
 	}); err != nil {
 		return state, err
 	}
+	return state, nil
+}
+
+// decideUpdate asks the policy about a create, move or delete, against the
+// ref as it is now. The decision holds only for that state: the write that
+// follows is conditional on expected, and changing a ref's policy data changes
+// its CAS token, so a ref that changed in between loses the race instead of
+// being written under a stale decision.
+func (s *Server) decideUpdate(ctx context.Context, store *pb.Store, name []byte, commit protovcs.CommitID, expected string, caller Caller) ([]byte, protovcs.RefState, error) {
+	cur, exists, err := s.storage.GetRef(ctx, store.GetStoreId(), name)
+	if err != nil {
+		return nil, protovcs.RefState{}, err
+	}
+	// A caller that did not see this state lost a race. It is reported here,
+	// before the policy is asked, because the policy's answer would be about a
+	// state the caller never saw.
+	switch {
+	case !exists && expected != "":
+		return nil, protovcs.RefState{}, fmt.Errorf("%w: the branch no longer exists", protovcs.ErrRaceLost)
+	case exists && expected == "":
+		return nil, cur, fmt.Errorf("%w: the branch already exists", protovcs.ErrRaceLost)
+	case exists && cur.CASToken != expected:
+		return nil, cur, protovcs.ErrRaceLost
+	}
+	data, err := s.policy.UpdateBranch(ctx, BranchUpdate{
+		caller:          caller,
+		storePolicyData: store.GetStorePolicyData(),
+		name:            name,
+		exists:          exists,
+		current:         cur.PolicyData,
+		delete:          commit.IsZero(),
+	})
+	if err != nil {
+		return nil, protovcs.RefState{}, refused(err)
+	}
+	return data, protovcs.RefState{}, nil
+}
+
+// SetBranchPolicyData replaces one branch's policy data without moving it,
+// under compare-and-swap against expected, if the server's [RefPolicy] allows
+// it. Returns the ref as it now is, [protovcs.ErrRaceLost] with the current
+// state when the ref changed, and [ErrBranchRefused] when the policy refuses.
+func (s *Server) SetBranchPolicyData(ctx context.Context, storeID string, name []byte, expected string, data []byte, caller Caller) (protovcs.RefState, error) {
+	store, err := s.storage.GetStore(ctx, storeID)
+	if err != nil {
+		return protovcs.RefState{}, err
+	}
+	if store.GetState() != pb.Store_STATE_ACTIVE {
+		return protovcs.RefState{}, fmt.Errorf("%w: %s is being deleted", ErrNoSuchStore, storeID)
+	}
+	if expected == "" {
+		return protovcs.RefState{}, fmt.Errorf("protovcs: setting branch policy data needs the CAS token of the ref")
+	}
+	cur, exists, err := s.storage.GetRef(ctx, storeID, name)
+	if err != nil {
+		return protovcs.RefState{}, err
+	}
+	if !exists {
+		return protovcs.RefState{}, fmt.Errorf("%w: the branch no longer exists", protovcs.ErrRaceLost)
+	}
+	if cur.CASToken != expected {
+		return cur, protovcs.ErrRaceLost
+	}
+	if err := s.policy.SetBranchPolicyData(ctx, BranchPolicyChange{
+		caller:          caller,
+		storePolicyData: store.GetStorePolicyData(),
+		name:            name,
+		current:         cur.PolicyData,
+		next:            data,
+	}); err != nil {
+		return protovcs.RefState{}, refused(err)
+	}
+	// The same commit, so force only skips an ancestry walk that would find
+	// the commit descends from itself.
+	state, err := s.storage.UpdateRef(ctx, storeID, name, cur.Commit, expected, true, data)
+	if err != nil {
+		return state, err
+	}
+	s.watch.wake(storeID)
 	return state, nil
 }
 

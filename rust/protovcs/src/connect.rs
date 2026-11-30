@@ -15,8 +15,8 @@ use crate::BoxFuture;
 use crate::error::{Error, ErrorKind, Result};
 use crate::proto::{
     BeginWriteRequest, Commit, GetChunksRequest, GetCommitsRequest, GetUsageRequest,
-    HasChunksRequest, ListRefsRequest, MissingBetweenRequest, PackHintRequest, ProtectRefsRequest,
-    PutChunksRequest, PutCommitRequest, Ref, SealedChunk as SealedChunkProto,
+    HasChunksRequest, ListRefsRequest, MissingBetweenRequest, PackHintRequest, PutChunksRequest,
+    PutCommitRequest, Ref, SealedChunk as SealedChunkProto, SetBranchPolicyDataRequest,
     StoreAdminServiceClient, StoreServiceClient, UpdateRefRequest, Usage, WatchRefsRequest,
 };
 use crate::transport::{RefMove, RefState, SealedChunk, Transport};
@@ -148,16 +148,18 @@ fn update_ref_error(e: ConnectError) -> Error {
             e.message.clone().unwrap_or_default(),
         );
     }
-    protected_ref_error(e)
+    branch_refused_error(e)
 }
 
-/// `PermissionDenied` whose message carries the server's protected branch
-/// text is [`ErrorKind::ProtectedRef`]. A token for another store, or a read
+/// `PermissionDenied` whose message carries the server's branch policy text
+/// is [`ErrorKind::BranchRefused`]. A token for another store, or a read
 /// token, also gets `PermissionDenied`, with another message.
-fn protected_ref_error(e: ConnectError) -> Error {
+fn branch_refused_error(e: ConnectError) -> Error {
     let msg = e.message.clone().unwrap_or_default();
-    if e.code == ErrorCode::PermissionDenied && msg.contains("protovcs: that branch is protected") {
-        return Error::new(ErrorKind::ProtectedRef, msg);
+    if e.code == ErrorCode::PermissionDenied
+        && msg.contains("protovcs: the branch policy refuses this")
+    {
+        return Error::new(ErrorKind::BranchRefused, msg);
     }
     from_connect(e)
 }
@@ -178,6 +180,7 @@ fn ref_state(r: &Ref) -> Result<RefState> {
         name: r.name.clone(),
         commit: CommitId::from_bytes(&r.commit)?,
         cas_token: r.cas_token.clone(),
+        policy_data: r.branch_policy_data.clone(),
     })
 }
 
@@ -456,25 +459,34 @@ where
         })
     }
 
-    fn protect_refs<'a>(
+    fn set_branch_policy_data<'a>(
         &'a self,
-        protect: &'a [Vec<u8>],
-        unprotect: &'a [Vec<u8>],
-    ) -> BoxFuture<'a, Result<Vec<Vec<u8>>>> {
+        name: &'a [u8],
+        expected: &'a str,
+        data: &'a [u8],
+    ) -> BoxFuture<'a, Result<RefState>> {
         Box::pin(async move {
-            let req = ProtectRefsRequest {
+            let req = SetBranchPolicyDataRequest {
                 store_id: self.store_id.clone(),
-                protect: protect.to_vec(),
-                unprotect: unprotect.to_vec(),
+                name: name.to_vec(),
+                expected_cas_token: expected.to_string(),
+                branch_policy_data: data.to_vec(),
                 ..Default::default()
             };
-            Ok(self
+            let resp = self
                 .client
-                .protect_refs_with_options(req, self.options().await?)
+                .set_branch_policy_data_with_options(req, self.options().await?)
                 .await
-                .map_err(protected_ref_error)?
-                .into_owned()
-                .protected_refs)
+                .map_err(branch_refused_error)?
+                .into_owned();
+            let current = match resp.current.as_option() {
+                Some(r) => ref_state(r)?,
+                None => RefState::default(),
+            };
+            if !resp.updated {
+                return Err(Error::new(ErrorKind::RaceLost, ""));
+            }
+            Ok(current)
         })
     }
 

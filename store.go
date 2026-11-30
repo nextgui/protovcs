@@ -159,43 +159,23 @@ func (s *Store) CreateBranch(ctx context.Context, name string, at CommitID) erro
 	return nil
 }
 
-// ProtectBranches asks the server to protect the named branches, so that only
-// a token carrying the protected refs claim can move, create or delete them.
-// See docs/protected-branches.md.
+// SetPolicyData replaces the branch's policy data without moving it, such as
+// to lock a proposal once it has been applied. expected is the CASToken of the
+// state the caller decided on, from [Branch.Head], so the change applies to
+// that state or not at all. See docs/branch-policies.md.
 //
-// The server never sees a branch name. It stores the same keyed hash of the
-// name this client sends when it moves the branch, and compares bytes. A
-// branch need not exist yet to be protected, and protecting one twice is not
-// an error.
-//
-// Returns [ErrProtectedRef] when the token lacks the claim, and an error when
-// the transport cannot change protection at all.
-func (s *Store) ProtectBranches(ctx context.Context, names ...string) error {
-	return s.protectRefs(ctx, names, nil)
-}
-
-// UnprotectBranches undoes [Store.ProtectBranches] for the named branches. A
-// branch that is not protected is ignored. It needs the protected refs claim
-// as well.
-func (s *Store) UnprotectBranches(ctx context.Context, names ...string) error {
-	return s.protectRefs(ctx, nil, names)
-}
-
-func (s *Store) protectRefs(ctx context.Context, protect, unprotect []string) error {
-	p, ok := s.transport.(RefProtector)
+// Returns the ref as it now is. Returns [ErrRaceLost] when the branch changed
+// since expected was read, [ErrBranchRefused] when the server's branch policy
+// refuses, and an error when the transport cannot set policy data.
+func (b *Branch) SetPolicyData(ctx context.Context, expected string, data []byte) (RefState, error) {
+	w, ok := b.store.transport.(BranchPolicyWriter)
 	if !ok {
-		return fmt.Errorf("protovcs: this transport (%T) cannot change protected branches", s.transport)
+		return RefState{}, fmt.Errorf("protovcs: this transport (%T) cannot set branch policy data", b.store.transport)
 	}
-	_, err := p.ProtectRefs(ctx, s.refNames(protect), s.refNames(unprotect))
-	return err
-}
-
-func (s *Store) refNames(names []string) [][]byte {
-	out := make([][]byte, 0, len(names))
-	for _, n := range names {
-		out = append(out, s.sealer.RefName(n))
+	if expected == "" {
+		return RefState{}, fmt.Errorf("protovcs: setting policy data on branch %s needs the CAS token of its head", b.name)
 	}
-	return out
+	return w.SetBranchPolicyData(ctx, b.refName, expected, data)
 }
 
 // Delete removes the branch. The commits it pointed at stay until garbage

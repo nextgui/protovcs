@@ -56,10 +56,8 @@ func asConnect(err error) error {
 		return connect.NewError(connect.CodeNotFound, err)
 	case errors.Is(err, server.ErrHintTooLarge):
 		return connect.NewError(connect.CodeInvalidArgument, err)
-	case errors.Is(err, server.ErrProtectedRef):
+	case errors.Is(err, server.ErrBranchRefused):
 		return connect.NewError(connect.CodePermissionDenied, err)
-	case errors.Is(err, server.ErrBadProtectedRef):
-		return connect.NewError(connect.CodeInvalidArgument, err)
 	case errors.Is(err, server.ErrQuotaExceeded):
 		return connect.NewError(connect.CodeResourceExhausted, err)
 	case errors.Is(err, server.ErrNoReservation):
@@ -107,9 +105,13 @@ func chunkIDBytes(ids []protovcs.ChunkID) [][]byte {
 func refsOf(refs []protovcs.RefState) []*pb.Ref {
 	out := make([]*pb.Ref, 0, len(refs))
 	for _, r := range refs {
-		out = append(out, &pb.Ref{Name: r.Name, Commit: r.Commit.Bytes(), CasToken: r.CASToken})
+		out = append(out, refOf(r))
 	}
 	return out
+}
+
+func refOf(r protovcs.RefState) *pb.Ref {
+	return &pb.Ref{Name: r.Name, Commit: r.Commit.Bytes(), CasToken: r.CASToken, BranchPolicyData: r.PolicyData}
 }
 
 // ListRefs returns every branch and the commit it points at.
@@ -165,21 +167,16 @@ func (s *Store) untilExpiry(ctx context.Context, expires time.Time) (context.Con
 	return context.WithTimeoutCause(ctx, expires.Sub(s.now()), errTokenExpired)
 }
 
-// RefAuthorityOf is what verified claims allow over the store's protected
-// branches: [server.AnyRef] for a token carrying PROTECTED_REFS_ALLOWED with
-// write access, and [server.UnprotectedRefsOnly] for every other.
-func RefAuthorityOf(c storetoken.Claims) server.RefAuthority {
-	if c.MayChangeProtectedRefs() {
-		return server.AnyRef
-	}
-	return server.UnprotectedRefsOnly
+// CallerOf is who verified claims are, to the server's branch policy.
+func CallerOf(c storetoken.Claims) server.Caller {
+	return server.NewCaller(c.TokenPolicyData)
 }
 
 // UpdateRef moves a branch, or reports that somebody else moved it first.
 //
-// claims are the caller's verified claims. They decide whether a protected
-// branch may change, through [RefAuthorityOf]; the store and access level are
-// assumed already checked.
+// claims are the caller's verified claims. The server's branch policy reads
+// them through [CallerOf]; the store and access level are assumed already
+// checked.
 func (s *Store) UpdateRef(ctx context.Context, req *pb.UpdateRefRequest, claims storetoken.Claims) (*pb.UpdateRefResponse, error) {
 	var commit protovcs.CommitID
 	if !req.GetDelete() {
@@ -190,36 +187,34 @@ func (s *Store) UpdateRef(ctx context.Context, req *pb.UpdateRefRequest, claims 
 	}
 
 	state, err := s.server.UpdateRef(ctx, req.GetStoreId(), req.GetName(),
-		commit, req.GetExpectedCasToken(), req.GetForce(), RefAuthorityOf(claims))
+		commit, req.GetExpectedCasToken(), req.GetForce(), CallerOf(claims))
 
 	// Losing a race is not an error on the wire. It is the answer to a question
 	// the caller asked, and the caller's next move is to rebuild and try again,
 	// which needs the current state, so it is returned rather than dropped.
 	if errors.Is(err, protovcs.ErrRaceLost) {
-		return &pb.UpdateRefResponse{
-			Updated: false,
-			Current: &pb.Ref{Name: state.Name, Commit: state.Commit.Bytes(), CasToken: state.CASToken},
-		}, nil
+		return &pb.UpdateRefResponse{Updated: false, Current: refOf(state)}, nil
 	}
 	if err != nil {
 		return nil, asConnect(err)
 	}
-	return &pb.UpdateRefResponse{
-		Updated: true,
-		Current: &pb.Ref{Name: state.Name, Commit: state.Commit.Bytes(), CasToken: state.CASToken},
-	}, nil
+	return &pb.UpdateRefResponse{Updated: true, Current: refOf(state)}, nil
 }
 
-// ProtectRefs changes which branches the store protects.
+// SetBranchPolicyData replaces one branch's policy data without moving it, or
+// reports that somebody else changed the branch first.
 //
-// claims are the caller's verified claims, as for [Store.UpdateRef]. Without
-// the protected refs claim the call fails with PermissionDenied.
-func (s *Store) ProtectRefs(ctx context.Context, req *pb.ProtectRefsRequest, claims storetoken.Claims) (*pb.ProtectRefsResponse, error) {
-	names, err := s.server.ProtectRefs(ctx, req.GetStoreId(), RefAuthorityOf(claims), req.GetProtect(), req.GetUnprotect())
+// claims are the caller's verified claims, as for [Store.UpdateRef].
+func (s *Store) SetBranchPolicyData(ctx context.Context, req *pb.SetBranchPolicyDataRequest, claims storetoken.Claims) (*pb.SetBranchPolicyDataResponse, error) {
+	state, err := s.server.SetBranchPolicyData(ctx, req.GetStoreId(), req.GetName(),
+		req.GetExpectedCasToken(), req.GetBranchPolicyData(), CallerOf(claims))
+	if errors.Is(err, protovcs.ErrRaceLost) {
+		return &pb.SetBranchPolicyDataResponse{Updated: false, Current: refOf(state)}, nil
+	}
 	if err != nil {
 		return nil, asConnect(err)
 	}
-	return &pb.ProtectRefsResponse{ProtectedRefs: names}, nil
+	return &pb.SetBranchPolicyDataResponse{Updated: true, Current: refOf(state)}, nil
 }
 
 // GetCommits walks back from a commit.
